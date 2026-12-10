@@ -820,3 +820,53 @@ test("editor: devices written as objects stay in the YAML, out of the select", (
   assert.deepEqual(plain(withYamlDevices({ devices: ["solo", "fountain"] }, ed._config).devices), ["solo", "fountain", plain(TUYA_DEV)]);
   assert.deepEqual(plain(withYamlDevices({}, { devices: ["solo"] })), {});
 });
+
+test("editor: schema and labels set again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...STRINGS.fr };
+  for (const k of Object.keys(fr)) STRINGS.fr[k] = STRINGS.en[k];
+  try {
+    const ed = new PetCardEditor();
+    ed._form = { addEventListener() {} };
+    const config = { language: "fr" };
+    ed.hass = hassWith();
+    ed.setConfig(config);
+    const [schema, label] = [ed._form.schema, ed._form.computeLabel];
+    assert.equal(label({ name: "language" }), STRINGS.en.language);
+    Object.assign(STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    ed.setConfig(config);
+    assert.notEqual(ed._form.schema, schema);
+    assert.notEqual(ed._form.computeLabel, label);
+    assert.ok(JSON.stringify(ed._form.schema).includes(JSON.stringify(fr.lang_auto)));
+    assert.equal(ed._form.computeLabel({ name: "language" }), fr.language);
+  } finally {
+    Object.assign(STRINGS.fr, fr);
+  }
+});
+
+test("charter: no filled button — an outline on a see-through face, at rest and active, on both cards and in the popup", () => {
+  const popup = card(PetCard, { devices: ["solo"] });
+  popup._render();
+  click(popup, { action: "feed", device: "solo" });
+  const pages = [card(PetCard)._render(), card(PetMiniCard)._render(), popup._render() + popup._dialogHtml()];
+  assert.match(pages[2], /data-action="confirm_cancel"/);
+  // The main action of a block is the accent one, the others neutral.
+  assert.match(pages[0], /class="act primary" data-action="feed"/);
+  for (const html of pages) {
+    const css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+    // Every rule that styles a button (outside of hover) leaves its face see-through.
+    for (const [, sel, body] of css.matchAll(/([^{}]*\.(?:act|btn)\b[^{}]*)\{([^}]*)\}/g)) {
+      if (/:hover/.test(sel)) continue;
+      const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+      if (bg) assert.equal(bg[1].trim(), "transparent", `${sel.trim()} is filled: ${bg[1]}`);
+    }
+    for (const sel of ["\\.act", "\\.modal-actions \\.btn"]) {
+      const rule = css.match(new RegExp(`(?:^|\\s)${sel} \\{([^}]*)\\}`))?.[1];
+      if (!rule) continue;
+      assert.match(rule, /border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/, sel);
+      assert.match(rule, /border-radius: 18px/, sel);
+    }
+    assert.match(css, /\.act\.primary, \.act\[aria-pressed="true"\] \{ border-color: color-mix\(in srgb, var\(--c, var\(--pc-accent\)\) 60%, transparent\)/);
+  }
+});

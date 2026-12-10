@@ -62,15 +62,18 @@ export const BASE_STYLE = `
   /* Classic header: the detail button in the card's top right corner, out of the title row. */
   .header:has(> .zoom) { position: relative; padding-right: 44px; }
   .header > .zoom { position: absolute; top: 12px; right: 12px; margin: 0; box-shadow: inset 0 0 0 1px var(--divider-color, rgba(127,127,127,.3)); }
-  /* Outlined buttons only (no filled button in the ha-* cards): the accent colour names the action. */
+  /* No filled button (ha-* charter): an outline on a see-through face, neutral at rest; the main action of a block
+     (Feed, Clean) and a switch that is on are outlined in the accent, their icon in the accent. */
   .act { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-         height: 28px; padding: 0 10px; border-radius: 14px; font-size: 12px; font-weight: 500; white-space: nowrap;
-         border: 1px solid color-mix(in srgb, var(--c, var(--pc-accent)) 45%, transparent); color: var(--c, var(--pc-accent)); }
+         height: 28px; padding: 0 10px; border-radius: 18px; font-size: 13px; font-weight: 500; white-space: nowrap; background: transparent;
+         border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color: var(--primary-text-color); }
   .act .icon { width: 16px; height: 16px; }
-  .act.round { width: 28px; padding: 0; }
-  .act:hover { background: color-mix(in srgb, var(--c, var(--pc-accent)) 10%, transparent); }
-  .act[aria-pressed="false"] { --c: var(--secondary-text-color); }
-  .act[aria-pressed="true"] { background: color-mix(in srgb, var(--c, var(--pc-accent)) 12%, transparent); }
+  .act.round { width: 28px; padding: 0; border-radius: 50%; }
+  .act:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--c, var(--pc-accent)) 8%, transparent);
+                                           border-color: color-mix(in srgb, var(--c, var(--pc-accent)) 40%, transparent); }
+  .act.primary, .act[aria-pressed="true"] { border-color: color-mix(in srgb, var(--c, var(--pc-accent)) 60%, transparent);
+                                            color: color-mix(in srgb, var(--c, var(--pc-accent)) 40%, var(--primary-text-color, #212121)); }
+  .act.primary .icon, .act[aria-pressed="true"] .icon { color: var(--c, var(--pc-accent)); }
   .act[aria-disabled="true"] { opacity: .45; cursor: default; }
 `;
 
@@ -91,9 +94,13 @@ export const DIALOG_STYLE = `
            display: flex; flex-direction: column; gap: 12px; }
   .modal .msg { font-size: 14px; line-height: 1.4; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .modal-actions .btn { border: none; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
-                        background: var(--secondary-background-color, rgba(127,127,127,.12)); color: var(--primary-text-color); }
-  .modal-actions .btn.primary { background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, transparent); color: var(--primary-color, #03a9f4); }
+  .modal-actions .btn { box-sizing: border-box; border-radius: 18px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+                        background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);
+                        color: var(--primary-text-color); }
+  .modal-actions .btn:not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--pc-accent) 8%, transparent);
+                                                          border-color: color-mix(in srgb, var(--pc-accent) 40%, transparent); }
+  .modal-actions .btn.primary { border-color: color-mix(in srgb, var(--pc-accent) 60%, transparent);
+                                color: color-mix(in srgb, var(--pc-accent) 40%, var(--primary-text-color, #212121)); }
   .modal-actions .btn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
   .picks { display: flex; flex-wrap: wrap; gap: 6px; }
   .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
