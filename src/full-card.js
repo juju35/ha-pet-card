@@ -249,7 +249,7 @@ export class PetCard extends PetBase {
             ? `<button type="button" class="act round" data-action="press" data-entity="${esc(e.call_pet)}" data-device="${esc(dev.id)}" title="${esc(this._t("call_pet"))}" aria-label="${esc(this._t("call_pet"))}">${svgIcon(ICONS.call)}</button>`
             : "",
           feedEntity
-            ? `<button type="button" class="act" data-action="feed" data-device="${esc(dev.id)}" data-entity="${esc(feedEntity)}" title="${esc(this._t("feed"))}"${feedable ? "" : ' aria-disabled="true"'}>${svgIcon(ICONS.feed)}<span class="lbl">${esc(this._t("feed"))}</span></button>`
+            ? `<button type="button" class="act primary" data-action="feed" data-device="${esc(dev.id)}" data-entity="${esc(feedEntity)}" title="${esc(this._t("feed"))}"${feedable ? "" : ' aria-disabled="true"'}>${svgIcon(ICONS.feed)}<span class="lbl">${esc(this._t("feed"))}</span></button>`
             : "",
           // Feed buttons (#29): each dispenses at once (1, 2, 3 portions…), labelled with its name.
           ...(dev.feedButtons || []).map((b) => {
@@ -393,11 +393,11 @@ export class PetCard extends PetBase {
     const controls = c.show_controls !== false;
     const press = (id, icon, key, round) =>
       id
-        ? `<button type="button" class="act${round ? " round" : ""}" data-action="press" data-entity="${esc(id)}" data-device="${esc(dev.id)}" title="${esc(this._t(key))}"${round ? ` aria-label="${esc(this._t(key))}"` : ""}${!this._s(id) || this._s(id).state === "unavailable" ? ' aria-disabled="true"' : ""}>${svgIcon(icon)}${round ? "" : `<span class="lbl">${esc(this._t(key))}</span>`}</button>`
+        ? `<button type="button" class="act${round ? " round" : " primary"}" data-action="press" data-entity="${esc(id)}" data-device="${esc(dev.id)}" title="${esc(this._t(key))}"${round ? ` aria-label="${esc(this._t(key))}"` : ""}${!this._s(id) || this._s(id).state === "unavailable" ? ' aria-disabled="true"' : ""}>${svgIcon(icon)}${round ? "" : `<span class="lbl">${esc(this._t(key))}</span>`}</button>`
         : "";
     // A Litter-Robot cleans through its vacuum entity (vacuum.start runs a clean cycle).
     const start = e.vacuum
-      ? `<button type="button" class="act" data-action="start" data-entity="${esc(e.vacuum)}" data-device="${esc(dev.id)}" title="${esc(this._t("clean"))}"${known(this._s(e.vacuum)) ? "" : ' aria-disabled="true"'}>${svgIcon(ICONS.broom)}<span class="lbl">${esc(this._t("clean"))}</span></button>`
+      ? `<button type="button" class="act primary" data-action="start" data-entity="${esc(e.vacuum)}" data-device="${esc(dev.id)}" title="${esc(this._t("clean"))}"${known(this._s(e.vacuum)) ? "" : ' aria-disabled="true"'}>${svgIcon(ICONS.broom)}<span class="lbl">${esc(this._t("clean"))}</span></button>`
       : "";
     const acts = controls ? press(e.deodorize, ICONS.spray, "deodorize", true) + press(e.clean, ICONS.broom, "clean", false) + start : "";
     const rows = [];

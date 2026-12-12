@@ -69,8 +69,6 @@ export class PetEditorBase extends HTMLElement {
     const devices = resolve(this._hass) || [];
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => t(this._hass, this._config, LABEL_KEYS[s.name] || s.name);
-      this._form.computeHelper = (s) => STRINGS[lang(this._hass, this._config)][`${s.name}_helper`] ?? STRINGS.en[`${s.name}_helper`];
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const config = { ...ev.detail.value };
@@ -99,10 +97,16 @@ export class PetEditorBase extends HTMLElement {
       this._dataKey = dataKey;
       this._form.data = data;
     }
-    const schemaKey = JSON.stringify([devices.map((d) => [d.id, d.name, d.model]), lang(this._hass, this._config)]);
+    // The schema carries translated option labels: it is set again when they change too, e.g. once the language's
+    // translations have loaded after a first render in English, with new label functions so that the field names
+    // are translated again as well.
+    const schema = this._schema(devices);
+    const schemaKey = JSON.stringify([lang(this._hass, this._config), schema]);
     if (schemaKey !== this._schemaKey) {
       this._schemaKey = schemaKey;
-      this._form.schema = this._schema(devices);
+      this._form.computeLabel = (s) => t(this._hass, this._config, LABEL_KEYS[s.name] || s.name);
+      this._form.computeHelper = (s) => STRINGS[lang(this._hass, this._config)][`${s.name}_helper`] ?? STRINGS.en[`${s.name}_helper`];
+      this._form.schema = schema;
     }
   }
 }
