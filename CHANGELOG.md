@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 - 2026-12-12
+
+### Features
+- **PETLIBRO** ([jjjonesjr33/petlibro](https://github.com/jjjonesjr33/petlibro)): its feeders (Granary, Space, Air, One RFID, Granary Vision), Dockstream fountains and Luma litter box are discovered and drawn with the PetKit pictures — food low (or each hopper), dispensed and meals today, desiccant days and its reset, battery, camera and **Feed** (the amount set on the feeder) for a feeder; filter days and battery for a fountain; what it does, the waste bin, an error and **Clean** for the litter box (#37).
+
 ## 1.4.2 - 2026-12-10
 
 ### Fixes

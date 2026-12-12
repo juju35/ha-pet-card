@@ -870,3 +870,44 @@ test("charter: no filled button — an outline on a see-through face, at rest an
     assert.match(css, /\.act\.primary, \.act\[aria-pressed="true"\] \{ border-color: color-mix\(in srgb, var\(--c, var\(--pc-accent\)\) 60%, transparent\)/);
   }
 });
+
+// PETLIBRO (jjjonesjr33/petlibro): a Granary feeder, a Dockstream 2 fountain and a Luma litter box (#37).
+test("PETLIBRO: feeders, fountains and the Luma litter box discovered by their keys, drawn as the PetKit ones", () => {
+  const ents = {};
+  const sts = {};
+  const add = (dev, domain, key, state, attributes = {}) => {
+    const id = `${domain}.${dev}_${key}`;
+    ents[id] = { entity_id: id, platform: "petlibro", device_id: dev, translation_key: key };
+    sts[id] = { entity_id: id, state, attributes };
+  };
+  add("granary", "button", "manual_feed", "unknown");
+  add("granary", "binary_sensor", "food_low", "on");
+  add("granary", "sensor", "remaining_desiccant", "12");
+  add("granary", "sensor", "today_feeding_times", "3");
+  add("granary", "sensor", "electric_quantity", "80");
+  add("granary", "button", "desiccant_reset", "unknown");
+  add("dockstream", "sensor", "remaining_filter_days", "9");
+  add("dockstream", "sensor", "remaining_water", "820");
+  add("dockstream", "button", "filter_reset", "unknown");
+  add("luma", "button", "trigger_clean", "unknown");
+  add("luma", "sensor", "running_state", "CLEANING");
+  add("luma", "binary_sensor", "rubbish_full_state", "off");
+  const devs = { granary: { name: "Granary" }, dockstream: { name: "Dockstream 2" }, luma: { name: "Luma" } };
+  const h = { states: sts, entities: ents, devices: devs, language: "en", locale: { language: "en" } };
+  const found = Object.fromEntries([...resolve(h)].map((d) => [d.id, d]));
+  assert.equal(found.granary.kind, "feeder");
+  assert.equal(found.granary.platform, "petlibro");
+  assert.equal(found.granary.entities.feed, "button.granary_manual_feed");
+  assert.equal(found.granary.entities.food, "binary_sensor.granary_food_low");
+  assert.equal(found.granary.entities.desiccant, "sensor.granary_remaining_desiccant");
+  assert.equal(found.granary.entities.reset_desiccant, "button.granary_desiccant_reset");
+  // The Feed button dispenses at once (the amount set on the feeder)
+  assert.equal(feedSpec(sts["button.granary_manual_feed"]).domain, "press");
+  assert.equal(found.dockstream.kind, "fountain");
+  assert.equal(found.dockstream.entities.filter_days, "sensor.dockstream_remaining_filter_days");
+  assert.equal(found.dockstream.entities.reset_filter, "button.dockstream_filter_reset");
+  assert.equal(found.luma.kind, "litter");
+  assert.equal(found.luma.entities.state, "sensor.luma_running_state");
+  assert.equal(found.luma.entities.clean, "button.luma_trigger_clean");
+  assert.equal(found.luma.entities.bin_full, "binary_sensor.luma_rubbish_full_state");
+});
