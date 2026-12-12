@@ -213,6 +213,49 @@ export const PLATFORMS = {
       },
     },
   },
+  // PETLIBRO (https://github.com/jjjonesjr33/petlibro): Granary, Space, Air, One RFID and Granary Vision feeders,
+  // Dockstream fountains and the Luma litter box, drawn as the PetKit ones. A feeder's Feed button dispenses the
+  // amount set on the device; its filter and desiccant are counted in days.
+  petlibro: {
+    name: "PETLIBRO",
+    kinds: {
+      feeder: {
+        detect: ["button:manual_feed", "binary_sensor:food_low", "binary_sensor:left_food_low", "sensor:remaining_desiccant", "sensor:remaining_food_weight"],
+        roles: {
+          food: "binary_sensor:food_low",
+          food1: "binary_sensor:left_food_low",
+          food2: "binary_sensor:right_food_low",
+          desiccant: "sensor:remaining_desiccant",
+          battery: "sensor:battery_state",
+          battery_pct: "sensor:electric_quantity",
+          dispensed: "sensor:today_feeding_quantity_weight",
+          times: "sensor:today_feeding_times",
+          eaten: "sensor:today_eating_times",
+          feed: "button:manual_feed",
+          reset_desiccant: "button:desiccant_reset",
+          camera: "camera:camera",
+        },
+      },
+      fountain: {
+        detect: ["sensor:remaining_filter_days", "sensor:remaining_water", "button:filter_reset"],
+        roles: {
+          filter_days: "sensor:remaining_filter_days",
+          battery_pct: "sensor:electric_quantity",
+          reset_filter: "button:filter_reset",
+        },
+      },
+      litter: {
+        detect: ["button:trigger_clean", "sensor:running_state", "binary_sensor:rubbish_full_state"],
+        roles: {
+          state: "sensor:running_state",
+          error: "sensor:exception_message",
+          bin_full: "binary_sensor:rubbish_full_state",
+          clean: "button:trigger_clean",
+          camera: "camera:camera",
+        },
+      },
+    },
+  },
   // Whisker's Litter-Robot integration (Home Assistant core): Litter-Robot 3 Connect, 4 and 5. Its Feeder-Robot
   // and pets are left out.
   litterrobot: {

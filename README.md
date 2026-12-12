@@ -15,15 +15,17 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petkit.png" alt="PetKit" width="64">
   <img src="https://brands.home-assistant.io/litterrobot/icon.png" alt="Litter-Robot" width="64">
+  <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petlibro.png" alt="PETLIBRO" width="64">
 </p>
 
-Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does.
+Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot, PETLIBRO): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does.
 
 Supported integrations:
 
 - [PetKit](https://github.com/RobertD502/home-assistant-petkit) (RobertD502) — PetKit feeders (Fresh Element Infinity, Solo, Gemini, Mini Pro), Eversweet water fountains and litter boxes (Pura X, Pura MAX).
 - [Petkit](https://github.com/Jezza34000/homeassistant_petkit) (Jezza34000) — PetKit feeders, including the YumShare dual-hopper feeder with camera (D4SH), Eversweet water fountains, including the Eversweet Max Cordless (CTW3), and litter boxes (Pura X, Pura MAX, Pura MAX 2, Purobot).
 - [Litter-Robot](https://www.home-assistant.io/integrations/litterrobot/) (Home Assistant core) — Whisker's Litter-Robot 3 Connect, 4 and 5 litter boxes.
+- [PETLIBRO](https://github.com/jjjonesjr33/petlibro) (jjjonesjr33) — PETLIBRO feeders (Granary, Space, Air, One RFID, Granary Vision), Dockstream fountains and the Luma litter box, drawn as the PetKit ones.
 
 Entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
 
@@ -40,7 +42,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 
 - Two cards: a full **Pet Card** and a compact **Pet Mini Card**
 - **Illustrated header** (both cards): the devices stand in a pet corner (window with a cat on its sill, pink bowl, parquet floor) with their own animations, day or night (night with a dark theme, day with a light theme; `illustration_theme` forces it); the round icon takes the status colour (accent, grey when idle or off, orange, red) and carries the PetKit badge
-- Automatic discovery of the PetKit feeders, water fountains and litter boxes and of the Litter-Robots (all of them by default, or the ones you pick)
+- Automatic discovery of the PetKit and PETLIBRO feeders, water fountains and litter boxes and of the Litter-Robots (all of them by default, or the ones you pick)
 - **Animated illustration** of each device next to its levels: kibbles fall into the bowl while a feeder dispenses, the fountain's water flows while its pump runs, the litter box's drum turns while it cleans and a cat peeks out while one is inside; the hoppers, the tank and the litter show their level, a full waste bin or a low hopper blinks and the LED takes the status colour (one or two hoppers, a camera, from the model; a Litter-Robot gets its own drawing, LR4 / LR5 in black or white or LR3 Connect, with its waste drawer gauge and its night light)
 - Feeders: food level (or each hopper of a dual-hopper feeder), status, errors, food dispensed today against the planned amount, meals today and the time of the last one, amount eaten and food left in the bowl when the feeder reports them, desiccant days left, battery level while on batteries
 - Feeder camera (YumShare feeders): the latest picture, a click opens the live stream
@@ -63,6 +65,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petkit.png" alt="" width="16"> [Petkit](https://github.com/Jezza34000/homeassistant_petkit) by Jezza34000 (Marketplace) | Feeders: food level or each hopper (YumShare dual-hopper D4SH, Gemini D4S), camera picture, status, error, power type and battery, dispensed / planned today (per hopper on dual-hopper feeders), meals, eaten, bowl fill, desiccant with reset, manual feed (one text per hopper, or the feeder's amounts). Fountains (Eversweet Max Cordless CTW3…): water shortage, filter (% and days) with reset, pump, purified water, energy, battery, power, indicator light and do not disturb. Litter boxes (Pura X, Pura MAX 1 and 2, Purobot): work state, litter level and weight, sand lack, waste bin, a cat inside, uses today, last cat, deodorizer (N50 / N60), camera picture, clean and deodorize; the feeder's own dispensing sensor drives its animation. Details in [PetKit](#petkit) |
 
 | <img src="https://brands.home-assistant.io/litterrobot/icon.png" alt="" width="16"> [Litter-Robot](https://www.home-assistant.io/integrations/litterrobot/) (Home Assistant core) | Litter-Robot 3 Connect, 4 and 5: status code (cycle, cat detected, paused, off, faults, drawer full), waste drawer (%), litter level (%, LR4 / LR5), cat weight, cycles, night light, clean cycle. Details in [Litter-Robot](#litter-robot) |
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petlibro.png" alt="" width="16"> [PETLIBRO](https://github.com/jjjonesjr33/petlibro) by jjjonesjr33 (Marketplace) | Feeders (Granary, Space, Air, One RFID, Granary Vision): food low (or each hopper), dispensed and meals today, desiccant days with reset, battery, camera, **Feed** (the amount set on the feeder). Fountains (Dockstream, Dockstream 2): filter days, battery. Litter box (Luma): what it does, waste bin, error, **Clean**. Drawn with the PetKit pictures |
 
 Any other feeder, fountain or litter box (Tuya, Xiaomi, ESPHome…) can be shown from its entities: see [Devices set by hand](#devices-set-by-hand).
 
