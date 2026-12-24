@@ -7,7 +7,8 @@ import { esc } from "./helpers.js";
 // feeder dispenses, the fountain's water flows and ripples while its pump runs, the litter box's drum turns while it
 // cleans and a cat peeks out while one is inside. The hoppers, the fountain's tank and the litter show their level;
 // the status LED takes the device's status colour. The shape follows the model: one or two hoppers, a camera (YumShare
-// feeders, camera litter boxes). Gradient and clip ids get a per-device suffix (several devices in one card).
+// feeders, camera litter boxes). A small pet's cage shows its hamster asleep by day and running in its wheel at
+// night. Gradient and clip ids get a per-device suffix (several devices in one card).
 export const ART_DEFS =
   '<linearGradient id="pa-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d5dbe2"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d0d8"/></linearGradient>' +
   '<linearGradient id="pa-st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa4ae"/><stop offset=".5" stop-color="#f1f4f7"/><stop offset="1" stop-color="#8f9aa6"/></linearGradient>' +
@@ -159,7 +160,97 @@ export const robotArt = (o) => {
   );
 };
 
-export const ARTS = { feeder: feederArt, fountain: fountainArt, litter: litterArt, robot: robotArt };
+// A small pet's cage: a wide cage with a coloured tray, bedding, a wooden house, a wheel and a golden Syrian hamster.
+// o: { active }: by day it sleeps curled in the bedding (it breathes slowly, a "z" floats up), at night it runs in
+// the wheel (the wheel turns, its legs move). Its gradients are its own (not in ART_DEFS: that one is in every device).
+// The pose is the picture at rest too: with reduced motion nothing moves, the hamster still sleeps or runs.
+export const HAMSTER = { gold: "#e2a038", dark: "#c98429", cream: "#f8ead0", ear: "#c98a5b", pink: "#f0a0a0", ink: "#2b1a10" };
+
+// The face of the sleeping hamster, seen from the front: round cheeks, closed eyes, a tiny pink nose.
+export const hamsterSleeping = () =>
+  '<g class="hm-breath">' +
+  '<ellipse cx="0" cy="0" rx="14.5" ry="11.5" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="4.5" cy="-4" rx="9.5" ry="5.2" fill="${HAMSTER.dark}" opacity=".5"/>` +
+  `<ellipse cx="0" cy="7" rx="12" ry="5" fill="${HAMSTER.cream}"/>` +
+  `<circle cx="-11.6" cy="-4.8" r="3.2" fill="${HAMSTER.ear}"/><circle cx="-0.4" cy="-4.8" r="3.2" fill="${HAMSTER.ear}"/>` +
+  `<circle cx="-11.6" cy="-4.6" r="1.8" fill="${HAMSTER.pink}"/><circle cx="-0.4" cy="-4.6" r="1.8" fill="${HAMSTER.pink}"/>` +
+  '<ellipse cx="-6" cy="1.2" rx="8.6" ry="7.6" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="-11.4" cy="4.6" rx="4.4" ry="3.6" fill="${HAMSTER.cream}"/><ellipse cx="-0.6" cy="4.6" rx="4.4" ry="3.6" fill="${HAMSTER.cream}"/>` +
+  `<ellipse cx="-6" cy="4.4" rx="3.3" ry="2.6" fill="${HAMSTER.cream}"/>` +
+  `<path d="M-11.3 0.6q1.8 1.7 3.6 0M3.9 0.6q-1.8 1.7-3.6 0" fill="none" stroke="${HAMSTER.ink}" stroke-width="1.1" stroke-linecap="round"/>` +
+  `<ellipse cx="-6" cy="2.9" rx="1.4" ry="1.05" fill="#ec7f8c"/><path d="M-6 3.9v.8m0 0q-1 .9-1.9.5m1.9-.5q1 .9 1.9.5" fill="none" stroke="${HAMSTER.ink}" stroke-width=".5" stroke-linecap="round"/>` +
+  '<path d="M-13 4.6l-4-.9M-13 5.8l-3.8 1.2M1 4.6l4-.9M1 5.8l3.8 1.2" stroke="#fff" stroke-width=".5" stroke-linecap="round" opacity=".8"/>' +
+  `<ellipse cx="-9.6" cy="9.6" rx="2.3" ry="1.5" fill="${HAMSTER.pink}"/><ellipse cx="-2.4" cy="9.6" rx="2.3" ry="1.5" fill="${HAMSTER.pink}"/>` +
+  "</g>";
+
+// The running hamster, seen from the side, facing left: the legs are the animated parts.
+export const hamsterRunning = () =>
+  `<g class="hm-bob"><ellipse cx="2" cy="0" rx="10.5" ry="7.6" fill="url(#pa-hmfur)"/>` +
+  `<ellipse cx="4.5" cy="-3.6" rx="7" ry="3.6" fill="${HAMSTER.dark}" opacity=".5"/>` +
+  `<ellipse cx="0.5" cy="4.8" rx="8.4" ry="3.3" fill="${HAMSTER.cream}"/>` +
+  '<g class="hm-leg"><ellipse cx="6.4" cy="5.6" rx="3.6" ry="3.4" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="7.6" cy="9.3" rx="3.1" ry="1.5" fill="${HAMSTER.pink}"/></g>` +
+  '<g class="hm-leg b"><ellipse cx="-6.4" cy="6.2" rx="2" ry="2.8" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="-6.8" cy="9.3" rx="2.5" ry="1.3" fill="${HAMSTER.pink}"/></g>` +
+  `<circle cx="-7.4" cy="-6.2" r="3" fill="${HAMSTER.ear}"/><circle cx="-7.2" cy="-6" r="1.7" fill="${HAMSTER.pink}"/>` +
+  '<circle cx="-9.4" cy="-0.6" r="6.6" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="-12.6" cy="2.6" rx="4.1" ry="3.1" fill="${HAMSTER.cream}"/><ellipse cx="-8" cy="3.4" rx="4.3" ry="3.4" fill="${HAMSTER.cream}"/>` +
+  `<g class="hm-eye"><circle cx="-12" cy="-2.4" r="1.5" fill="${HAMSTER.ink}"/><circle cx="-12.5" cy="-2.9" r=".55" fill="#fff"/></g>` +
+  '<ellipse cx="-16" cy="0.8" rx="1.3" ry="1.05" fill="#ec7f8c"/>' +
+  `<path d="M-15.8 2.3q.6.9 1.6.6" fill="none" stroke="${HAMSTER.ink}" stroke-width=".45" stroke-linecap="round"/>` +
+  '<path d="M-15 2.2l-4 .5M-15 3.3l-3.6 1.6" stroke="#fff" stroke-width=".5" stroke-linecap="round" opacity=".8"/>' +
+  '<g class="hm-leg"><ellipse cx="-3.6" cy="6.4" rx="2" ry="2.6" fill="url(#pa-hmfur)"/>' +
+  `<ellipse cx="-3.4" cy="9.3" rx="2.4" ry="1.2" fill="${HAMSTER.pink}"/></g></g>`;
+
+export const hmBars = (x0, x1, y0, y1, step) => {
+  let d = "";
+  for (let x = x0; x <= x1 + 0.01; x += step) d += `M${x} ${y0}V${y1}`;
+  return d;
+};
+
+export const habitatArt = (o) => {
+  const spokes = [0, 1, 2, 3, 4, 5].map((i) => `M0 0L${(15.4 * Math.cos((i * Math.PI) / 3)).toFixed(2)} ${(15.4 * Math.sin((i * Math.PI) / 3)).toFixed(2)}`).join("");
+  const rungs = [0, 1, 2, 3, 4, 5, 6, 7]
+    .map((i) => `<circle cx="${(14.6 * Math.cos((i * Math.PI) / 4 + 0.4)).toFixed(2)}" cy="${(14.6 * Math.sin((i * Math.PI) / 4 + 0.4)).toFixed(2)}" r=".9" fill="#5f6d7a"/>`)
+    .join("");
+  const flecks = [[10, 69.6], [17, 70.4], [24, 68.4], [31, 70.2], [39, 69], [46, 70.6], [53, 68.6], [60, 70.2], [67, 69.2], [72, 70.4]]
+    .map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="1.6" ry=".6" fill="${i % 2 ? "#cdb06f" : "#f3e2b8"}" transform="rotate(${i * 23 - 90} ${x} ${y})"/>`)
+    .join("");
+  return (
+    '<radialGradient id="pa-hmfur" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#f3b95a"/><stop offset="1" stop-color="#d98f2c"/></radialGradient>' +
+    '<linearGradient id="pa-hmtray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58c3b8"/><stop offset="1" stop-color="#2f9e95"/></linearGradient>' +
+    '<ellipse cx="40" cy="89" rx="37" ry="3.6" fill="url(#pa-fl)"/>' +
+    // the cage: a pale back wall with its bars
+    '<rect x="6" y="19" width="68" height="53" rx="2" fill="rgba(205,222,236,.3)"/>' +
+    `<path d="${hmBars(10, 70, 20, 70, 6)}" stroke="#aebac5" stroke-width=".9"/>` +
+    // the house, with its door
+    '<path d="M6 50.5L17.5 38l11.5 12.5Z" fill="#a2603a"/><rect x="7.6" y="49.6" width="19.8" height="20.4" fill="#d09556"/>' +
+    '<path d="M7.6 55h19.8M7.6 60.4h19.8M7.6 65.6h19.8" stroke="#b97c42" stroke-width=".7"/>' +
+    '<path d="M12.6 70v-5.2a4.9 4.9 0 0 1 9.8 0V70Z" fill="#4a2e1c"/><path d="M6 50.5L17.5 38l11.5 12.5" fill="none" stroke="#c9824f" stroke-width="1.1" stroke-linejoin="round"/>' +
+    // the wheel on its stand
+    '<path d="M57 49L48 71M57 49L66 71" stroke="#8a97a5" stroke-width="1.7" stroke-linecap="round"/>' +
+    `<g transform="translate(57 49)"><g class="hm-wheel${o.active ? " run" : ""}"><circle r="16" fill="rgba(255,255,255,.16)" stroke="#8a97a5" stroke-width="1.6"/><circle r="13.6" fill="none" stroke="#b4bfca" stroke-width=".6"/>` +
+    `<path d="${spokes}" stroke="#a8b4bf" stroke-width=".8"/>${rungs}</g><circle r="2" fill="#6e7b88"/></g>` +
+    // the bedding
+    '<path d="M5 72V67.5q5-3.2 10-1.4t10 .6 10-.4 10 .8 10-.8 10 .6 9-1.6V72Z" fill="#ead6a3"/>' +
+    flecks +
+    '<path d="M30.6 65.2h10.8l-1.5 4.6h-7.8Z" fill="#c8754a"/><ellipse cx="36" cy="65.2" rx="5.4" ry="1.1" fill="#8a5a2b"/>' +
+    // the hamster: curled in the bedding by day, in the wheel at night
+    (o.active
+      ? `<g transform="translate(58.2 54.4)">${hamsterRunning()}</g>`
+      : `<g transform="translate(29 57.2) scale(1.12)">${hamsterSleeping()}</g>` +
+        [[34, 43, 0.8, 0], [39, 37, 1, 1.6], [45, 30, 1.25, 3.2]]
+          .map(([x, y, k, d]) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="hm-z" d="M0 0h4.6l-4.6 5.8h4.6" fill="none" stroke="#6c8fb8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${-d}s"/></g>`)
+          .join("")) +
+    // the frame in front: the roof and its handle, the corner posts, then the coloured tray
+    '<rect x="4" y="15" width="72" height="5.5" rx="2.75" fill="#b9c4ce" stroke="#8f9aa6" stroke-width=".7"/><rect x="29" y="11" width="22" height="4.6" rx="2.3" fill="#8f9aa6"/>' +
+    '<rect x="4.6" y="19" width="2.2" height="52" rx="1" fill="#a3afbb"/><rect x="73.2" y="19" width="2.2" height="52" rx="1" fill="#a3afbb"/>' +
+    '<rect x="2" y="68.2" width="76" height="4.4" rx="2.2" fill="#76d3c8"/><rect x="3" y="71" width="74" height="14" rx="4.5" fill="url(#pa-hmtray)"/>' +
+    '<rect x="7" y="73.4" width="38" height="1.6" rx=".8" fill="#fff" opacity=".28"/><circle class="led" cx="69" cy="78.4" r="1.4"/>'
+  );
+};
+
+export const ARTS = { feeder: feederArt, fountain: fountainArt, litter: litterArt, robot: robotArt, habitat: habitatArt };
 
 // The picture of a device: `cls` are its animation classes (feeding, on, dry, cleaning, cat, full) and the LED's
 // colour (ok, warn, crit, idle, busy); `uid` keeps its ids apart from the other devices' in the same card.
@@ -177,20 +268,23 @@ export const isDual = (dev) => !!(dev.entities.food1 || dev.entities.food2) || /
 // ---------------------------------------------------------------------------
 // Illustrated header: a pet corner (wall, window with a cat on its sill, paw prints, a pink bowl) drawn at the
 // right of a 90 px banner, over a 10 px parquet strip edge to edge, with the card's devices standing on it (their
-// own pictures and animations). The left of the banner holds the icon and the title.
+// own pictures and animations). The left of the banner holds the icon and the title. A corner of small pets' cages
+// only has neither the cat nor the bowl.
 // ---------------------------------------------------------------------------
 
 // PetKit's logo, embedded by the build from images/petkit.png (left as is in the source).
 export const PETKIT_LOGO = "__PETKIT_LOGO__";
 
 // The scene's 200 × 80 background, day or night; `bowl`: the pink bowl's x (null: no bowl).
-export const petCornerSvg = (n, bowl) =>
+export const petCornerSvg = (n, bowl, cat = true) =>
   `<rect width="200" height="80" fill="${n ? "#2c2a36" : "#f6efe6"}"/><rect x="0" y="50" width="200" height="1.4" fill="${n ? "#3a3848" : "#e6d8c4"}"/>` +
   `<rect x="20" y="8" width="34" height="30" rx="1.5" fill="${n ? "#1b2f52" : "#bfe0f7"}" stroke="${n ? "#4a5568" : "#fff"}" stroke-width="1.6"/>` +
   (n ? '<circle cx="45" cy="16" r="2.4" fill="#f3eed2"/><g fill="#fff" opacity=".8"><circle cx="27" cy="14" r=".5"/><circle cx="34" cy="24" r=".4"/><circle cx="48" cy="28" r=".4"/></g>' : "") +
   `<rect x="16" y="38" width="42" height="3" fill="${n ? "#4a4860" : "#e2d2bc"}"/>` +
-  `<g transform="translate(30 38)" fill="${n ? "#5c5a70" : "#7d6b5a"}"><ellipse cx="6" cy="-4" rx="7" ry="4.5"/><circle cx="12" cy="-9" r="3.4"/>` +
-  `<path d="M10 -12 l1 -3 l2 2.4z M13 -12 l1.6 -3 l1 3z"/><path class="pb-tail" d="M-1 -3 q-6 -2 -5 -9" stroke="${n ? "#5c5a70" : "#7d6b5a"}" stroke-width="1.6" fill="none"/></g>` +
+  (cat
+    ? `<g transform="translate(30 38)" fill="${n ? "#5c5a70" : "#7d6b5a"}"><ellipse cx="6" cy="-4" rx="7" ry="4.5"/><circle cx="12" cy="-9" r="3.4"/>` +
+      `<path d="M10 -12 l1 -3 l2 2.4z M13 -12 l1.6 -3 l1 3z"/><path class="pb-tail" d="M-1 -3 q-6 -2 -5 -9" stroke="${n ? "#5c5a70" : "#7d6b5a"}" stroke-width="1.6" fill="none"/></g>`
+    : "") +
   `<g fill="${n ? "#4a4860" : "#e6d8c4"}" opacity=".9"><circle cx="40" cy="62" r="1.6"/><circle cx="46" cy="58" r="1.6"/><circle cx="52" cy="62" r="1.6"/><ellipse cx="46" cy="66" rx="3" ry="2.4"/></g>` +
   (bowl === null
     ? ""
@@ -203,6 +297,7 @@ export const BANNER_ART = {
   fountain: { vb: [7, 7, 66, 70], box: [56, 58] },
   litter: { vb: [4, 11, 72, 74], box: [96, 72] },
   robot: { vb: [6, 4, 68, 83], box: [96, 72] },
+  habitat: { vb: [2, 10, 76, 76], box: [96, 72] },
 };
 
 // The devices side by side up to `right` (x 192, or left of the mini card's detail button): up to three, drawn
@@ -243,7 +338,9 @@ export const bannerSvg = (items, night, uid, right) => {
       return `<g class="art ${esc(it.cls)}">${svg.replace(/(id="|url\(#)(pa-[a-z0-9]+)/g, `$1$2-${uid}-h${i}`)}</g>`;
     })
     .join("");
-  return `<svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">${petCornerSvg(night, l.bowl)}${devs}</svg>`;
+  // A corner of cages only has no cat on its sill and no pink bowl: they are for the other pets.
+  const cages = l.items.length > 0 && l.items.every((it) => it.kind === "habitat");
+  return `<svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">${cages ? petCornerSvg(night, null, false) : petCornerSvg(night, l.bowl)}${devs}</svg>`;
 };
 
 // Night picture: forced by illustration_theme, else Home Assistant's dark mode alone (a light theme keeps the day

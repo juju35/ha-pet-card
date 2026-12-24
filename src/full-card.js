@@ -2,7 +2,7 @@
 // Full card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { KIND_ICONS, batteryLevel, desiccantLevel, esc, filterLevel, findDevices, fmtAgo, fmtNum, fmtPct, fmtUnit, known, num, svgIcon } from "./helpers.js";
+import { KIND_ICONS, batteryLevel, desiccantLevel, esc, filterLevel, findDevices, fmtAgo, fmtDaysAgo, fmtNum, fmtPct, fmtTemp, fmtUnit, known, num, svgIcon } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, MOTION_STYLE } from "./styles.js";
 import { PetBase } from "./base-card.js";
 import { STRINGS } from "./i18n/strings.js";
@@ -71,6 +71,14 @@ export const ART_STYLE = `
   .art .ring, .art .halo { opacity: 0; transition: opacity .4s ease; }
   .art.night .ring { opacity: 1; animation: pc-glow 2.4s ease-in-out infinite alternate; }
   .art.night .halo { opacity: .35; }
+  /* A cage's hamster: it runs in the wheel (which turns the other way round) or sleeps and breathes, a "z" floats up. */
+  .art .hm-wheel.run { transform-box: fill-box; transform-origin: center; animation: pc-spin 4s linear infinite; }
+  .art .hm-bob { animation: pc-bob .5s ease-in-out infinite alternate; }
+  .art .hm-leg { animation: pc-step .5s ease-in-out infinite alternate; }
+  .art .hm-leg.b { animation-direction: alternate-reverse; }
+  .art .hm-eye { transform-box: fill-box; transform-origin: center; animation: pc-wink 4s infinite; }
+  .art .hm-breath { transform-box: fill-box; transform-origin: 50% 100%; animation: pc-breathe 4.8s ease-in-out infinite; }
+  .art .hm-z { animation: pc-zzz 4.8s ease-in-out infinite; }
   @keyframes pc-blink { 50% { opacity: .25; } }
   @keyframes pc-glow { to { opacity: .55; } }
   @keyframes pc-fall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
@@ -80,6 +88,11 @@ export const ART_STYLE = `
   @keyframes pc-turn { 0%, 10% { transform: rotate(0); } 45%, 55% { transform: rotate(-135deg); } 90%, 100% { transform: rotate(0); } }
   @keyframes pc-grit { 0%, 40% { opacity: 0; transform: translateY(0); } 48% { opacity: 1; } 62% { opacity: 0; transform: translateY(12px); } 100% { opacity: 0; } }
   @keyframes pc-wink { 0%, 46%, 52%, 100% { transform: scaleY(1); } 49% { transform: scaleY(.1); } }
+  @keyframes pc-spin { to { transform: rotate(-360deg); } }
+  @keyframes pc-bob { to { transform: translateY(-.7px); } }
+  @keyframes pc-step { from { transform: translateX(-1.6px); } to { transform: translateX(1.6px); } }
+  @keyframes pc-breathe { 50% { transform: scale(1.03, 1.06); } }
+  @keyframes pc-zzz { 0% { transform: translate(0, 0); opacity: 0; } 20%, 70% { opacity: 1; } 100% { transform: translate(3px, -7px); opacity: 0; } }
   @keyframes pc-ear { 0%, 78%, 100% { transform: rotate(0); } 84% { transform: rotate(-14deg); } 90% { transform: rotate(5deg); } }
 `;
 
@@ -439,11 +452,45 @@ export class PetCard extends PetBase {
     return this._devBlock(dev, st, acts, rows, tiles);
   }
 
+  // A small pet's cage: temperature, humidity and the cleaning as levels next to the hamster's picture (each only
+  // when its entity is set), then the battery and the last cleaning. The Cleaned button records a cleaning.
+  _habitat(dev) {
+    const c = this._config;
+    const e = dev.entities;
+    const st = this._status(dev);
+    const loc = this._loc();
+    const i = this._habitatInfo(dev);
+    const sev = (...keys) => st.alerts.find((a) => keys.includes(a.key))?.cls ?? "ok";
+    // Only an input_datetime with a date and an input_button can be set to now; a sensor is read-only.
+    const s = this._s(e.cleaned);
+    const domain = String(e.cleaned ?? "").split(".")[0];
+    const settable = domain === "input_button" || (domain === "input_datetime" && s?.attributes?.has_date !== false && !(known(s) && i.since === null));
+    const label = esc(this._t("cleaned_done"));
+    const acts =
+      c.show_controls !== false && settable
+        ? `<button type="button" class="act primary" data-action="cleaned" data-entity="${esc(e.cleaned)}" data-device="${esc(dev.id)}" title="${label}"${!s || s.state === "unavailable" ? ' aria-disabled="true"' : ""}>${svgIcon(ICONS.broom)}<span class="lbl">${label}</span></button>`
+        : "";
+    const rows = [];
+    if (e.temperature)
+      rows.push(this._level(e.temperature, ICONS.thermometer, this._t("temperature"), i.tempPct, i.temp === null ? "—" : fmtTemp(i.temp, i.unit, loc), i.temp === null ? "idle" : sev("too_hot", "too_cold")));
+    if (e.humidity)
+      rows.push(this._level(e.humidity, ICONS.waterPercent, this._t("humidity"), i.hum, i.hum === null ? "—" : fmtPct(i.hum, loc), i.hum === null ? "idle" : sev("too_humid", "too_dry")));
+    if (e.cleaned)
+      rows.push(this._level(e.cleaned, ICONS.broom, this._t("cleaning_row"), i.cleanPct, i.since === null ? "—" : i.due ? this._t("cleaning_due") : fmtUnit(i.left, "day", loc), i.since === null ? "idle" : i.due ? "warn" : "ok"));
+    let tiles = "";
+    if (c.show_stats !== false)
+      tiles = [
+        this._tile(e.battery_pct, this._t("battery"), i.battery === null ? "—" : fmtPct(i.battery, loc), { cls: batteryLevel(i.battery) }),
+        this._tile(e.cleaned, this._t("cleaned"), i.since === null ? "—" : fmtDaysAgo(i.since, loc)),
+      ].join("");
+    return this._devBlock(dev, st, acts, rows, tiles);
+  }
+
   _render() {
     const { devices, error } = findDevices(this._hass, this._config);
     if (error) return this._error(error);
     this._devices = devices;
-    const body = { feeder: (d) => this._feeder(d), fountain: (d) => this._fountain(d), litter: (d) => this._litter(d) };
+    const body = { feeder: (d) => this._feeder(d), fountain: (d) => this._fountain(d), litter: (d) => this._litter(d), habitat: (d) => this._habitat(d) };
     return `<style>${BASE_STYLE}${DIALOG_STYLE}${FULL_STYLE}${ART_STYLE}${this._bannerStyle()}${MOTION_STYLE}</style>
       <ha-card>
         ${this._header(devices)}

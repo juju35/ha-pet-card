@@ -69,6 +69,22 @@ export const fmtAgo = (iso, loc, now = Date.now()) => {
   return f ? f.format(-v, unit) : `${v} ${unit}`;
 };
 
+// "today", "yesterday", "3 days ago" from a whole number of calendar days.
+export const fmtDaysAgo = (days, loc) => {
+  const f = cachedFormat(`r|${loc}`, () => new Intl.RelativeTimeFormat(loc, { numeric: "auto", style: "short" }));
+  return f ? f.format(-days, "day") : `${days} day`;
+};
+
+// A temperature with one decimal and its unit, in the card's language ("21.5°C"); another unit is written as it is.
+export const CELSIUS = /^°?\s*C$/i;
+export const FAHRENHEIT = /^°?\s*F$/i;
+export const fmtTemp = (v, unit, loc) => {
+  const named = CELSIUS.test(unit) ? "celsius" : FAHRENHEIT.test(unit) ? "fahrenheit" : null;
+  if (!named) return `${fmtNum(v, loc, 1)} ${unit}`.trim();
+  const f = cachedFormat(`t|${loc}|${named}`, () => new Intl.NumberFormat(loc, { style: "unit", unit: named, unitDisplay: "short", minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  return f ? f.format(v) : `${v.toFixed(1)} ${unit}`;
+};
+
 export const svgIcon = (path, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 
 // Patch the shadow DOM in place from the new HTML (as in the other ha-* cards): nodes whose tag is unchanged are
@@ -276,8 +292,8 @@ export const PLATFORMS = {
     },
   },
 };
-export const KIND_ORDER = ["feeder", "fountain", "litter"];
-export const KIND_ICONS = { feeder: ICONS.bowl, fountain: ICONS.fountain, litter: ICONS.cat };
+export const KIND_ORDER = ["feeder", "fountain", "litter", "habitat"];
+export const KIND_ICONS = { feeder: ICONS.bowl, fountain: ICONS.fountain, litter: ICONS.cat, habitat: ICONS.rodent };
 
 // Supported devices, from the registries: { id, kind, platform, name, model, entities: { role: entity_id } }.
 export const _cache = new WeakMap();
@@ -311,10 +327,91 @@ export const resolve = (hass) => {
   return list;
 };
 
+// A small pet's cage (kind `habitat`) has no integration: it is declared in `devices`. Defaults of its options; the
+// temperatures are in °C and converted to °F for a sensor in °F (the limits a user gives are in the sensor's unit).
+export const HABITAT_DEFAULTS = { cleaningDays: 14, tempMin: 18, tempMax: 26, humidityMin: 40, humidityMax: 70 };
+// A cage this far (°C) over its maximum, or under its minimum, is critical.
+export const HABITAT_HOT_MARGIN = 4;
+export const HABITAT_COLD_MARGIN = 8;
+
+// A finite number, or a non-blank numeric string; anything else (null, "", [], true, NaN) is not one: Number() alone
+// would read them as 0 or 1.
+export const finiteOf = (v) => ((typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v)) ? Number(v) : null);
+
+// The options of a habitat object: the cleaning interval (days, > 0, else the default) and the limits (null: the default).
+export const habitatOptions = (w) => {
+  const days = finiteOf(w?.cleaning_days);
+  return {
+    cleaningDays: days !== null && days > 0 ? days : HABITAT_DEFAULTS.cleaningDays,
+    tempMin: finiteOf(w?.temp_min),
+    tempMax: finiteOf(w?.temp_max),
+    humidityMin: finiteOf(w?.humidity_min),
+    humidityMax: finiteOf(w?.humidity_max),
+  };
+};
+
+// The unit of a temperature sensor (°C when it names none).
+export const tempUnit = (s) => String(s?.attributes?.unit_of_measurement ?? "").trim() || "°C";
+
+const round2 = (v) => Math.round(v * 100) / 100;
+
+// The limits in the sensor's unit: `hot` and `cold` are the critical ones. Rounded, so that a reading exactly on a
+// converted limit is not pushed over it by floating point (64.4 − 14.4 is not quite 50).
+export const habitatLimits = (o, unit) => {
+  const f = FAHRENHEIT.test(unit);
+  const conv = (c) => (f ? round2(c * 1.8 + 32) : c);
+  const k = f ? 1.8 : 1;
+  const tMin = o?.tempMin ?? conv(HABITAT_DEFAULTS.tempMin);
+  const tMax = o?.tempMax ?? conv(HABITAT_DEFAULTS.tempMax);
+  return {
+    tMin,
+    tMax,
+    hot: round2(tMax + HABITAT_HOT_MARGIN * k),
+    cold: round2(tMin - HABITAT_COLD_MARGIN * k),
+    hMin: o?.humidityMin ?? HABITAT_DEFAULTS.humidityMin,
+    hMax: o?.humidityMax ?? HABITAT_DEFAULTS.humidityMax,
+  };
+};
+
+// The calendar day (YYYY-MM-DD) and the hour of an instant in a time zone: Home Assistant's, else the browser's (also
+// when the zone is not one Intl knows).
+export const zoneParts = (at, zone) => {
+  const make = (z) => cachedFormat(`z|${z}`, () => new Intl.DateTimeFormat("en-US", { timeZone: z || undefined, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit" }));
+  const f = (zone && make(zone)) || make("");
+  if (!f) return null;
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
+};
+
+const DAY_MS = 86400000;
+const dayNumber = (ymd) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+};
+
+// The day of the last cleaning, from the entity that tells it: an input_datetime (the date of its state, already in
+// Home Assistant's time zone), a date, or a timestamp (an input_button's last press, a sensor) read in that zone.
+// null while no date is known (unknown, unavailable, a time alone).
+export const cleanedDay = (id, s, zone) => {
+  const st = known(s);
+  if (st === null || !/^\d{4}-\d{2}-\d{2}/.test(st)) return null;
+  if (String(id).startsWith("input_datetime.") || /^\d{4}-\d{2}-\d{2}$/.test(st)) return st.slice(0, 10);
+  const at = Date.parse(st);
+  return Number.isFinite(at) ? (zoneParts(at, zone)?.day ?? null) : null;
+};
+
+// Calendar days since the last cleaning (not 24 h slices): 0 today, and for a date in the future.
+export const daysSince = (id, s, zone, now = Date.now()) => {
+  const day = cleanedDay(id, s, zone);
+  const today = zoneParts(now, zone)?.day;
+  return day === null || !today ? null : Math.max(0, dayNumber(today) - dayNumber(day));
+};
+
 // The devices a card shows: `devices` (ids or names, as listed) or every supported device. An item may also be an
 // object (#29): `{ device, entities }` adds or replaces entities of a found device; `{ name, kind, entities }` (no
 // `device`) is a device of its own, made of any entities (a Tuya feeder, say), each role naming its entity. Its
-// `feed_buttons` are buttons that dispense at once (1, 2, 3 portions…), `capacity` the tank's weight when full.
+// `feed_buttons` are buttons that dispense at once (1, 2, 3 portions…), `capacity` the tank's weight when full. A
+// `kind: habitat` is a small pet's cage (its options are flat keys of the object, see habitatOptions).
 export const YAML_PLATFORM = "yaml";
 const isId = (v) => typeof v === "string" && /^[a-z_]+\.[\w-]+$/.test(v);
 const entitiesOf = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([, v]) => isId(v)));
@@ -340,10 +437,10 @@ export const findDevices = (hass, config) => {
         const base = find(w.device);
         return base && { ...base, ...extra, name: typeof w.name === "string" && w.name ? w.name : base.name, entities: { ...base.entities, ...entities } };
       }
-      if (!Object.keys(entities).length && !extra.feedButtons.length) return null;
+      if (!Object.keys(entities).length && !extra.feedButtons.length && w.kind !== "habitat") return null;
       const kind = KIND_ORDER.includes(w.kind) ? w.kind : "feeder";
       const name = typeof w.name === "string" && w.name ? w.name : hass.states?.[Object.values(entities)[0]]?.attributes?.friendly_name || kind;
-      return { id: `${YAML_PLATFORM}:${i}`, kind, platform: YAML_PLATFORM, name, model: typeof w.model === "string" ? w.model : "", entities, ...extra };
+      return { id: `${YAML_PLATFORM}:${i}`, kind, platform: YAML_PLATFORM, name, model: typeof w.model === "string" ? w.model : "", entities, ...extra, ...(kind === "habitat" ? { habitat: habitatOptions(w) } : {}) };
     })
     .filter(Boolean);
   return devices.length ? { devices } : { error: "unknown_device" };

@@ -11,7 +11,11 @@ const readme = readFileSync(`${root}README.md`, "utf8");
 
 test("every scene uses known devices and states", () => {
   for (const s of [...shots, ...gifs]) {
-    for (const d of s.config.devices ?? []) assert.ok(devices[d], `${s.file}: ${d}`);
+    // A device set by hand (an object) names entities that exist in the mocks, with no registry.
+    for (const d of s.config.devices ?? []) {
+      if (typeof d === "object") for (const id of Object.values(d.entities)) assert.ok(states[id], `${s.file}: ${id}`);
+      else assert.ok(devices[d], `${s.file}: ${d}`);
+    }
     for (const id of Object.keys(s.states ?? {})) assert.ok(states[id], `${s.file}: ${id}`);
     for (const e of s.events ?? []) for (const id of Object.keys(e.states ?? {})) assert.ok(states[id], `${s.file}: ${id}`);
   }

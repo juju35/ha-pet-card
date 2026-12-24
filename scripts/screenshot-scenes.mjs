@@ -2,6 +2,8 @@
 // Kept apart from the renderer so the tests can check them without a browser.
 // `states` overrides mock states of the scene; `clicks` are clicked once the card is mounted.
 
+import { HABITAT } from "./mock-states.mjs";
+
 const pair = ["solo", "fountain"];
 const alerts = {
   "binary_sensor.distributeur_cuisine_niveau": { state: "on" },
@@ -20,6 +22,8 @@ const lightShots = [
   { file: "card-feed-gemini", type: "pet-card", theme: "light", width: 460, config: { devices: ["gemini"] }, clicks: ['[data-action="feed"]'] },
   { file: "card-litter", type: "pet-card", theme: "light", width: 460, config: { devices: ["t4", "litter"] } },
   { file: "card-litter-robot", type: "pet-card", theme: "light", width: 460, config: { devices: ["lr4", "lr3"] } },
+  // A small pet's cage declared by hand (no integration): the hamster sleeps by day, the camera picture above it.
+  { file: "card-habitat", type: "pet-card", theme: "light", width: 460, config: { devices: [HABITAT] } },
   { file: "mini-card", type: "pet-mini-card", theme: "light", width: 380, config: {} },
   { file: "mini-card-zoom", type: "pet-mini-card", theme: "light", width: 460, config: { devices: pair }, clicks: [".zoom"] },
 ];
@@ -205,6 +209,27 @@ const lightGifs = [
         },
       },
     ],
+  },
+  // A small pet's cage: by day the hamster sleeps curled in its bedding (it breathes, a "z" floats up); at night, with
+  // the sun down, it runs in its wheel (the wheel turns, its legs move). Both loops last one period of their motion.
+  {
+    file: "card-habitat-asleep",
+    type: "pet-card",
+    theme: "light",
+    width: 460,
+    config: { devices: [HABITAT], show_camera: false, show_stats: false },
+    seconds: 4.8,
+    events: [],
+  },
+  {
+    file: "card-habitat-active",
+    type: "pet-card",
+    theme: "light",
+    width: 460,
+    config: { devices: [HABITAT], show_camera: false, show_stats: false },
+    states: { "sun.sun": { state: "below_horizon" } },
+    seconds: 4,
+    events: [],
   },
 ];
 export const gifs = withDarkTwins(lightGifs);

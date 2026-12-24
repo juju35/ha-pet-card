@@ -1,7 +1,7 @@
 {
   "name": "ha-pet-card",
-  "version": "1.5.0",
-  "description": "Lovelace cards for Home Assistant to monitor and control smart pet devices (Petkit feeders and water fountains).",
+  "version": "1.6.0",
+  "description": "Lovelace cards for Home Assistant to monitor and control smart pet devices (Petkit feeders and water fountains) and a small pet's cage.",
   "private": true,
   "type": "module",
   "scripts": {
