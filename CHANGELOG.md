@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-24
+
+### Features
+- **Small pet's cage**: the default temperatures follow the `animal` — 10–21 °C for a chinchilla, 16–22 °C for a rabbit, 15–24 °C for a ferret, 18–24 °C for a guinea pig, 18–27 °C for a bird; the hamsters, gerbils, mice, rat and degu keep 18–26 °C. A `temp_min` or `temp_max` you set still wins.
+
 ## 1.6.0 - 2026-12-24
 
 ### Features
