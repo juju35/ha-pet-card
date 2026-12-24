@@ -2,6 +2,7 @@
 // Helpers
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
+import { SMALL_PETS, cageOf, petOf } from "./small-pets.js";
 import { STRINGS } from "./i18n/strings.js";
 
 export const esc = (v) =>
@@ -294,6 +295,8 @@ export const PLATFORMS = {
 };
 export const KIND_ORDER = ["feeder", "fountain", "litter", "habitat"];
 export const KIND_ICONS = { feeder: ICONS.bowl, fountain: ICONS.fountain, litter: ICONS.cat, habitat: ICONS.rodent };
+// The icon of a device: its kind's, or its pet's for a cage (a bird, a rabbit).
+export const deviceIcon = (dev) => (dev.habitat && SMALL_PETS[dev.habitat.animal]?.icon) || KIND_ICONS[dev.kind];
 
 // Supported devices, from the registries: { id, kind, platform, name, model, entities: { role: entity_id } }.
 export const _cache = new WeakMap();
@@ -338,10 +341,13 @@ export const HABITAT_COLD_MARGIN = 8;
 // would read them as 0 or 1.
 export const finiteOf = (v) => ((typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v)) ? Number(v) : null);
 
-// The options of a habitat object: the cleaning interval (days, > 0, else the default) and the limits (null: the default).
+// The options of a habitat object: the pet and, for a hamster, its cage (else the defaults), the cleaning interval (days,
+// > 0, else the default) and the limits (null: the default).
 export const habitatOptions = (w) => {
   const days = finiteOf(w?.cleaning_days);
   return {
+    animal: petOf(w?.animal),
+    cage: cageOf(w?.cage),
     cleaningDays: days !== null && days > 0 ? days : HABITAT_DEFAULTS.cleaningDays,
     tempMin: finiteOf(w?.temp_min),
     tempMax: finiteOf(w?.temp_max),

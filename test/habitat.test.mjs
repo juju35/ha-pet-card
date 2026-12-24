@@ -29,6 +29,10 @@ const L = load("pet-card.js", [
   "withYamlDevices",
   "HABITAT_NUMBERS",
   "HABITAT_ROLES",
+  "SMALL_PETS",
+  "HAMSTER_CAGES",
+  "deviceIcon",
+  "habitatClean",
   "bannerSvg",
   "art",
 ]);
@@ -133,7 +137,7 @@ test("status: invalid options fall back to the defaults", async () => {
   }
   for (const v of [0, -3, "0", "-1", -Infinity]) assert.equal(L.habitatOptions({ cleaning_days: v }).cleaningDays, 14, String(v));
   assert.deepEqual(plain([L.habitatOptions({ temp_min: -5 }).tempMin, L.habitatOptions({ temp_min: "0" }).tempMin]), [-5, 0]);
-  assert.deepEqual(plain(L.habitatOptions({ cleaning_days: "7", temp_min: "0", temp_max: 30.5, humidity_min: 0, humidity_max: "65" })), { cleaningDays: 7, tempMin: 0, tempMax: 30.5, humidityMin: 0, humidityMax: 65 });
+  assert.deepEqual(plain(L.habitatOptions({ cleaning_days: "7", temp_min: "0", temp_max: 30.5, humidity_min: 0, humidity_max: "65" })), { animal: "hamster", cage: "terrarium", cleaningDays: 7, tempMin: 0, tempMax: 30.5, humidityMin: 0, humidityMax: 65 });
   // A cage with bad options behaves as one with none.
   await at(NOW, () => {
     const c = cage({}, { devices: [withCage({ cleaning_days: -2, temp_max: "hot", humidity_min: [] })] });
@@ -550,7 +554,7 @@ test("findDevices: a cage is a device of its own, even with no entity; the kind 
   const one = findDevices(h, { devices: [{ kind: "habitat", name: "Hamster" }] }).devices;
   assert.equal(one.length, 1);
   assert.deepEqual(plain([one[0].kind, one[0].platform, one[0].name]), ["habitat", "yaml", "Hamster"]);
-  assert.deepEqual(plain(one[0].habitat), { cleaningDays: 14, tempMin: null, tempMax: null, humidityMin: null, humidityMax: null });
+  assert.deepEqual(plain(one[0].habitat), { animal: "hamster", cage: "terrarium", cleaningDays: 14, tempMin: null, tempMax: null, humidityMin: null, humidityMax: null });
   // Beside found devices, in the order written; a feeder keeps its own defaults.
   const mixed = findDevices(h, { devices: ["solo", HABITAT, { name: "Tuya", entities: { feed: "button.x" } }] }).devices;
   assert.deepEqual(plain(mixed.map((d) => d.kind)), ["feeder", "habitat", "feeder"]);
@@ -588,10 +592,68 @@ test("illustration: asleep curled with a z, running in the wheel at night, the L
     // show_illustration: false leaves it out.
     assert.ok(!cage({}, { show_illustration: false })._render().includes('<div class="art '));
     // The golden hamster: orange back, cream belly and cheeks, round ears, black eyes, a pink nose, no tail.
-    for (const html of [day, night]) for (const colour of ["#f8ead0", "#c98a5b", "#2b1a10", "#ec7f8c"]) assert.ok(html.includes(colour), colour);
+    for (const html of [day, night]) for (const colour of ["#fdf3e1", "#b9764a", "#f2a5a0", "#24140c"]) assert.ok(html.includes(colour), colour);
   });
 });
 
+test("animals: each has its own drawing, awake and asleep, with unique ids and only animated classes", () => {
+  const animals = Object.keys(L.SMALL_PETS);
+  assert.equal(animals.length, 19);
+  const drawn = new Set();
+  for (const o of [...animals.map((animal) => ({ animal })), { animal: "hamster", cage: "bars" }]) {
+    for (const active of [true, false]) {
+      const html = L.art("habitat", { ...o, active }, "ok", "u");
+      const tag = `${o.animal} ${o.cage ?? ""} ${active}`;
+      drawn.add(html);
+      assert.ok(!/undefined|NaN|null|<animate|<set |<use/.test(html), tag);
+      const ids = idsOf(html);
+      assert.equal(new Set(ids).size, ids.length, tag);
+      for (const id of ids) assert.match(id, /^pa-[a-z0-9]+-u$/, tag);
+      for (const [, id] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), `${tag}: ${id}`);
+      // Asleep: it breathes, and nothing else than the "z" moves.
+      assert.equal(html.includes("hm-breath"), !active, tag);
+      if (!active) assert.ok(!/hm-(wheel run|bob|leg|look|chew|hop|swing|note)/.test(html), tag);
+      for (const [, cls] of html.matchAll(/class="(hm-[\w -]+)"/g)) assert.ok(ART_STYLE.includes(`.art .${cls.split(" ")[0]}`) || cls === "hm-wheel", `${tag}: ${cls}`);
+    }
+  }
+  assert.equal(drawn.size, 40);
+});
+test("animals: a nocturnal one is awake at night, the others by day; an unknown one is a hamster", async () => {
+  await at(NOW, () => {
+    const says = (animal, sun) => {
+      const c = cage({ "sun.sun": sun }, { devices: [withCage({ animal })] });
+      return [c._status(devOf(c)).key, c._render().includes("hm-breath")];
+    };
+    for (const [animal, { night }] of Object.entries(L.SMALL_PETS)) {
+      assert.deepEqual(says(animal, "below_horizon"), night ? ["active", false] : ["asleep", true], animal);
+      assert.deepEqual(says(animal, "above_horizon"), night ? ["asleep", true] : ["active", false], animal);
+    }
+    for (const v of ["dragon", "constructor", "__proto__", 3, null, ["rat"], '"><img src=x onerror=alert(1)>']) {
+      assert.deepEqual(plain([L.habitatOptions({ animal: v, cage: v }).animal, L.habitatOptions({ animal: v, cage: v }).cage]), ["hamster", "terrarium"], String(v));
+      assert.deepEqual(says(v, "above_horizon"), ["asleep", true], String(v));
+    }
+    // The icon follows the animal.
+    const icon = (animal) => L.deviceIcon({ kind: "habitat", habitat: L.habitatOptions({ animal }) });
+    assert.deepEqual(plain([icon("hamster"), icon("budgie"), icon("rabbit"), L.deviceIcon({ kind: "feeder" })]), [ICONS.rodent, ICONS.bird, ICONS.rabbit, ICONS.bowl]);
+  });
+});
+test("editor: the animal and the hamster's cage; the defaults are not written", () => {
+  assert.deepEqual(plain(L.habitatClean({ animal: "hamster", cage: "terrarium" })), {});
+  assert.deepEqual(plain(L.habitatClean({ animal: "hamster", cage: "bars" })), { cage: "bars" });
+  // The cage is the hamster's only.
+  assert.deepEqual(plain(L.habitatClean({ animal: "budgie", cage: "bars" })), { animal: "budgie" });
+  assert.deepEqual(plain(L.habitatClean({ animal: "dragon", cage: "castle" })), {});
+  const names = (animal) => {
+    const ed = editor(PetCardEditor, { language: "fr", devices: [withCage({ animal })] });
+    const { schema } = ed._form.schema.find((s) => s.name === "habitat");
+    return [schema.map((f) => f.name), schema.find((f) => f.name === "animal").selector.select.options];
+  };
+  assert.ok(names("hamster")[0].includes("cage"));
+  assert.ok(!names("rat")[0].includes("cage"));
+  assert.deepEqual(plain(names("rat")[1].map((o) => o.value)), Object.keys(L.SMALL_PETS));
+  assert.equal(names("rat")[1].find((o) => o.value === "ferret").label, "Furet");
+  for (const [code, strings] of Object.entries(STRINGS)) for (const k of [...Object.keys(L.SMALL_PETS).map((a) => `animal_${a}`), ...L.HAMSTER_CAGES.map((c) => `cage_${c}`), "animal", "cage"]) assert.ok(strings[k]?.trim(), `${code}: ${k}`);
+});
 test("illustration: its ids are unique and lowercase alphanumeric, no SMIL, no <use>, every animation is CSS", async () => {
   await at(NOW, () => {
     const uid = (c, id) => {
@@ -606,8 +668,8 @@ test("illustration: its ids are unique and lowercase alphanumeric, no SMIL, no <
     for (const url of raw.matchAll(/url\(#([^)]+)\)/g)) assert.ok(idsOf(raw).includes(url[1]), url[1]);
     assert.ok(!/<animate|<set |<use|<animateTransform/.test(raw));
     // Every keyframe the cage's classes use is in the styles the reduced-motion rule covers.
-    for (const name of ["pc-spin", "pc-bob", "pc-step", "pc-breathe", "pc-zzz"]) assert.ok(ART_STYLE.includes(`@keyframes ${name}`), name);
-    for (const cls of ["hm-wheel.run", "hm-bob", "hm-leg", "hm-eye", "hm-breath", "hm-z"]) assert.ok(ART_STYLE.includes(`.art .${cls}`), cls);
+    for (const name of ["pc-spin", "pc-bob", "pc-step", "pc-breathe", "pc-zzz", "pc-look", "pc-chew", "pc-twitch", "pc-hop", "pc-swing"]) assert.ok(ART_STYLE.includes(`@keyframes ${name}`), name);
+    for (const cls of ["hm-wheel.run", "hm-bob", "hm-leg", "hm-eye", "hm-breath", "hm-z", "hm-look", "hm-chew", "hm-ear", "hm-hop", "hm-swing", "hm-note"]) assert.ok(ART_STYLE.includes(`.art .${cls}`), cls);
     assert.match(MOTION_STYLE, /prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
     assert.match(cage()._raw(), /<style>[\s\S]*hm-breath[\s\S]*prefers-reduced-motion: reduce[\s\S]*<\/style>/);
     // Rotations use the shape's own box (WebKit-safe), not a pixel origin.
@@ -678,7 +740,7 @@ test("editor: a section for the cage with its fields, translated, in both editor
     assert.equal(section.title, "Small pet's cage");
     assert.equal(ed._form.computeLabel(section), "Small pet's cage");
     const flat = section.schema.flatMap((f) => f.schema ?? [f]);
-    assert.deepEqual(plain(flat.map((f) => f.name)), ["name", "temperature", "humidity", "battery_pct", "cleaned", "camera", "cleaning_days", "temp_min", "temp_max", "humidity_min", "humidity_max"]);
+    assert.deepEqual(plain(flat.map((f) => f.name)), ["name", "animal", "cage", "temperature", "humidity", "battery_pct", "cleaned", "camera", "cleaning_days", "temp_min", "temp_max", "humidity_min", "humidity_max"]);
     const by = (n) => flat.find((f) => f.name === n).selector;
     assert.deepEqual(plain(by("name")), { text: {} });
     assert.deepEqual(plain(by("temperature")), { entity: { domain: "sensor", device_class: "temperature" } });
@@ -697,9 +759,9 @@ test("editor: a section for the cage with its fields, translated, in both editor
 
 test("editor: the form shows the first cage's name, entities and numbers", () => {
   const ed = editor(PetCardEditor, { devices: ["solo", FEEDER_OBJ, CAGE_OBJ, withCage({ name: "Second" })] });
-  assert.deepEqual(plain(ed._form.data.habitat), { name: "Hamster", temperature: "sensor.a", camera: "camera.c", cleaning_days: 10 });
+  assert.deepEqual(plain(ed._form.data.habitat), { animal: "hamster", cage: "terrarium", name: "Hamster", temperature: "sensor.a", camera: "camera.c", cleaning_days: 10 });
   assert.deepEqual(plain(ed._form.data.devices), ["solo"]);
-  assert.deepEqual(plain(editor(PetCardEditor, {})._form.data.habitat), {});
+  assert.deepEqual(plain(editor(PetCardEditor, {})._form.data.habitat), { animal: "hamster", cage: "terrarium" });
   assert.deepEqual(plain(L.habitatForm({ devices: [{ kind: "habitat", name: "  ", entities: { temperature: "", humidity: 4 }, cleaning_days: "x", temp_max: "30" }] })), { temp_max: 30 });
   // A cage with a `device` is not one: it is a found device with entities.
   assert.deepEqual(plain(L.habitatForm({ devices: [{ kind: "habitat", device: "Kitchen feeder", name: "x" }] })), {});
@@ -772,7 +834,7 @@ test("editor: changes go to the first cage only; its other keys and entities, th
   assert.deepEqual(plain(ed._config), plain(out));
   // And the form is given the new values.
   ed._render();
-  assert.deepEqual(plain(ed._form.data.habitat), { name: "Rodent", temperature: "sensor.b", humidity: "sensor.h", camera: "camera.c", cleaning_days: 21, temp_max: 28.5 });
+  assert.deepEqual(plain(ed._form.data.habitat), { animal: "hamster", cage: "terrarium", name: "Rodent", temperature: "sensor.b", humidity: "sensor.h", camera: "camera.c", cleaning_days: 21, temp_max: 28.5 });
 });
 
 test("editor: defaults and empty values are not written", () => {

@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 import { LANG_NAMES } from "./core.js";
 import { HABITAT_DEFAULTS, finiteOf, lang, resolve, t } from "./helpers.js";
+import { HAMSTER_CAGES, SMALL_PETS, cageOf, petOf } from "./small-pets.js";
 import { STRINGS } from "./i18n/strings.js";
 
 // The `devices` option as device ids: names (any case) are mapped to their device, unknown entries kept as given.
@@ -23,15 +24,18 @@ export const withYamlDevices = (config, prev) => {
 };
 
 // A small pet's cage (a `kind: habitat` object of `devices`) is edited in its own section: the form holds the first
-// one's name, entities and numbers, and what the user changes is written back to that object only.
+// one's name, pet, entities and numbers, and what the user changes is written back to that object only.
 export const HABITAT_ROLES = ["temperature", "humidity", "battery_pct", "cleaned", "camera"];
 export const HABITAT_NUMBERS = { cleaning_days: HABITAT_DEFAULTS.cleaningDays, temp_min: HABITAT_DEFAULTS.tempMin, temp_max: HABITAT_DEFAULTS.tempMax, humidity_min: HABITAT_DEFAULTS.humidityMin, humidity_max: HABITAT_DEFAULTS.humidityMax };
 export const isHabitatDevice = (w) => !!w && typeof w === "object" && w.kind === "habitat" && w.device === undefined;
 
 // The section's values as the form holds them: set values only (a blank name or entity, a non-number is unset).
-export const habitatClean = ({ name, entities, ...numbers }) => {
+export const habitatClean = ({ name, animal, cage, entities, ...numbers }) => {
   const form = {};
   if (typeof name === "string" && name.trim()) form.name = name;
+  // The hamster and its first cage are the defaults; only the hamster has a choice of cages.
+  if (petOf(animal) !== "hamster") form.animal = animal;
+  else if (cageOf(cage) !== HAMSTER_CAGES[0]) form.cage = cage;
   for (const r of HABITAT_ROLES) if (typeof entities?.[r] === "string" && entities[r]) form[r] = entities[r];
   for (const k of Object.keys(HABITAT_NUMBERS)) if (finiteOf(numbers[k]) !== null) form[k] = finiteOf(numbers[k]);
   return form;
@@ -54,14 +58,14 @@ export const withHabitat = (config, form, prev, discovered = []) => {
   const now = habitatClean({ name: form.name, entities: form, ...form });
   const devices = [].concat(config.devices ?? []);
   const at = devices.findIndex(isHabitatDevice);
-  const changed = ["name", ...HABITAT_ROLES, ...Object.keys(HABITAT_NUMBERS)].filter((k) => was[k] !== now[k]);
+  const changed = ["name", "animal", "cage", ...HABITAT_ROLES, ...Object.keys(HABITAT_NUMBERS)].filter((k) => was[k] !== now[k]);
   if (!changed.length) return config;
   const next = { ...(at >= 0 ? devices[at] : { kind: "habitat" }) };
   const entities = { ...(next.entities && typeof next.entities === "object" ? next.entities : {}) };
   for (const k of changed) {
-    if (k === "name") {
-      if (now.name) next.name = now.name;
-      else delete next.name;
+    if (["name", "animal", "cage"].includes(k)) {
+      if (now[k]) next[k] = now[k];
+      else delete next[k];
     } else if (HABITAT_ROLES.includes(k)) {
       if (now[k]) entities[k] = now[k];
       else delete entities[k];
@@ -108,6 +112,7 @@ export class PetEditorBase extends HTMLElement {
 
   _schema(devices) {
     const tr = (k) => t(this._hass, this._config, k);
+    const pick = (prefix, values) => ({ select: { mode: "dropdown", options: values.map((value) => ({ value, label: tr(`${prefix}_${value}`) })) } });
     return [
       {
         name: "devices",
@@ -119,6 +124,8 @@ export class PetEditorBase extends HTMLElement {
         title: tr("habitat"),
         schema: [
           { name: "name", selector: { text: {} } },
+          { name: "animal", selector: pick("animal", Object.keys(SMALL_PETS)) },
+          ...(petOf(habitatForm(this._config).animal) === "hamster" ? [{ name: "cage", selector: pick("cage", HAMSTER_CAGES) }] : []),
           { name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } },
           { name: "humidity", selector: { entity: { domain: "sensor", device_class: "humidity" } } },
           { name: "battery_pct", selector: { entity: { domain: "sensor", device_class: "battery" } } },
@@ -183,7 +190,8 @@ export class PetEditorBase extends HTMLElement {
       });
       this.appendChild(this._form);
     }
-    const data = { ...this._config, habitat: habitatForm(this._config) };
+    // The default pet and cage are shown as chosen (habitatClean leaves them out of the YAML).
+    const data = { ...this._config, habitat: { animal: petOf(), cage: HAMSTER_CAGES[0], ...habitatForm(this._config) } };
     // `devices` may be written by name in YAML: show them as the ids the select lists, so they appear ticked.
     if (data.devices !== undefined) data.devices = deviceIds(devices, data.devices);
     for (const [name, def] of this.constructor.toggles) if (data[name] === undefined) data[name] = def;

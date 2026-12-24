@@ -2,7 +2,7 @@
 // Mini card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { KIND_ICONS, esc, filterLevel, findDevices, fmtPct, fmtTemp, fmtUnit, known, num, svgIcon } from "./helpers.js";
+import { deviceIcon, esc, filterLevel, findDevices, fmtPct, fmtTemp, fmtUnit, known, num, svgIcon } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, MOTION_STYLE, inDialog } from "./styles.js";
 import { watchOutside } from "./base-card.js";
 import { ART_STYLE, PetCard } from "./full-card.js";
@@ -167,7 +167,7 @@ export class PetMiniCard extends PetCard {
       if (!waterLow && st.cls === "ok") cls = filterLevel(filter) || "ok";
     }
     if (st.key === "unavailable") value = this._t("unavailable");
-    const icon = KIND_ICONS[dev.kind];
+    const icon = deviceIcon(dev);
     return `<div class="row clickable ${cls}" role="button" tabindex="0" data-key="${esc(dev.id)}" data-entity="${esc(id || "")}" aria-label="${esc(`${dev.name} ${value}`)}">
       ${svgIcon(icon)}<span class="lbl">${esc(dev.name)}</span>
       <div class="bar"><div style="width:${pct === null ? 0 : Math.max(0, Math.min(100, pct))}%"></div></div>

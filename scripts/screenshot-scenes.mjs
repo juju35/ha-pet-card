@@ -28,6 +28,46 @@ const lightShots = [
   { file: "mini-card-zoom", type: "pet-mini-card", theme: "light", width: 460, config: { devices: pair }, clicks: [".zoom"] },
 ];
 const withDarkTwins = (light) => [...light, ...light.map((s) => ({ ...s, file: `${s.file}-dark`, theme: "dark" }))];
+
+// Several cages in one card, one per animal: only the drawings and the status, on one loop of their animations.
+const NIGHT = { "sun.sun": { state: "below_horizon" } };
+const cages = (file, pets, states = {}) => ({
+  file,
+  type: "pet-card",
+  theme: "light",
+  width: 460,
+  config: { devices: pets.map(([name, animal, cage]) => ({ ...HABITAT, name, animal, cage })), show_camera: false, show_stats: false, show_controls: false },
+  states,
+  seconds: 4.8,
+  events: [],
+});
+const NOCTURNAL = [
+  ["Fat-tailed gerbil", "duprasi"],
+  ["Mouse", "mouse"],
+  ["Spiny mouse", "spiny_mouse"],
+  ["Rat", "rat"],
+  ["Chinchilla", "chinchilla"],
+];
+const DIURNAL = [
+  ["Gerbil", "gerbil"],
+  ["Guinea pig", "guinea_pig"],
+  ["Degu", "degu"],
+  ["Rabbit", "rabbit"],
+  ["Ferret", "ferret"],
+];
+const HAMSTERS = [
+  ["Hamster", "hamster", "bars"],
+  ["Russian hamster", "russian_hamster"],
+  ["Roborovski hamsters", "roborovski"],
+];
+const BIRDS = [
+  ["Canary", "canary"],
+  ["Budgies", "budgie"],
+  ["Zebra finches", "zebra_finch"],
+  ["Lovebirds", "lovebird"],
+  ["Cockatiel", "cockatiel"],
+  ["Grey parrot", "grey_parrot"],
+];
 export const shots = withDarkTwins(lightShots);
 
 // One looping GIF per animation: each scenario replays `events` (a click on a card element, or a state update)
@@ -228,8 +268,15 @@ const lightGifs = [
     width: 460,
     config: { devices: [HABITAT], show_camera: false, show_stats: false },
     states: { "sun.sun": { state: "below_horizon" } },
-    seconds: 4,
+    seconds: 4.8,
     events: [],
   },
+  // Every other animal, awake then asleep.
+  cages("card-habitat-hamsters", HAMSTERS, NIGHT),
+  cages("card-habitat-night", NOCTURNAL, NIGHT),
+  cages("card-habitat-day", DIURNAL),
+  cages("card-habitat-birds", BIRDS),
+  cages("card-habitat-asleep-night", [...HAMSTERS, ...NOCTURNAL]),
+  cages("card-habitat-asleep-day", [...DIURNAL, ...BIRDS], NIGHT),
 ];
 export const gifs = withDarkTwins(lightGifs);
