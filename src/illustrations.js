@@ -2,12 +2,13 @@
 // Illustrations
 // ---------------------------------------------------------------------------
 import { esc } from "./helpers.js";
+import { habitatArt } from "./small-pets.js";
 
 // Drawn pictures of the devices (no photos), animated by what the device does: kibbles fall into the bowl while a
 // feeder dispenses, the fountain's water flows and ripples while its pump runs, the litter box's drum turns while it
 // cleans and a cat peeks out while one is inside. The hoppers, the fountain's tank and the litter show their level;
 // the status LED takes the device's status colour. The shape follows the model: one or two hoppers, a camera (YumShare
-// feeders, camera litter boxes). Gradient and clip ids get a per-device suffix (several devices in one card).
+// feeders, camera litter boxes). A small pet's cage is drawn in small-pets.js. Gradient and clip ids get a per-device suffix (several devices in one card).
 export const ART_DEFS =
   '<linearGradient id="pa-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d5dbe2"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d0d8"/></linearGradient>' +
   '<linearGradient id="pa-st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa4ae"/><stop offset=".5" stop-color="#f1f4f7"/><stop offset="1" stop-color="#8f9aa6"/></linearGradient>' +
@@ -159,7 +160,7 @@ export const robotArt = (o) => {
   );
 };
 
-export const ARTS = { feeder: feederArt, fountain: fountainArt, litter: litterArt, robot: robotArt };
+export const ARTS = { feeder: feederArt, fountain: fountainArt, litter: litterArt, robot: robotArt, habitat: habitatArt };
 
 // The picture of a device: `cls` are its animation classes (feeding, on, dry, cleaning, cat, full) and the LED's
 // colour (ok, warn, crit, idle, busy); `uid` keeps its ids apart from the other devices' in the same card.
@@ -177,20 +178,23 @@ export const isDual = (dev) => !!(dev.entities.food1 || dev.entities.food2) || /
 // ---------------------------------------------------------------------------
 // Illustrated header: a pet corner (wall, window with a cat on its sill, paw prints, a pink bowl) drawn at the
 // right of a 90 px banner, over a 10 px parquet strip edge to edge, with the card's devices standing on it (their
-// own pictures and animations). The left of the banner holds the icon and the title.
+// own pictures and animations). The left of the banner holds the icon and the title. A corner of small pets' cages
+// only has neither the cat nor the bowl.
 // ---------------------------------------------------------------------------
 
 // PetKit's logo, embedded by the build from images/petkit.png (left as is in the source).
 export const PETKIT_LOGO = "__PETKIT_LOGO__";
 
 // The scene's 200 × 80 background, day or night; `bowl`: the pink bowl's x (null: no bowl).
-export const petCornerSvg = (n, bowl) =>
+export const petCornerSvg = (n, bowl, cat = true) =>
   `<rect width="200" height="80" fill="${n ? "#2c2a36" : "#f6efe6"}"/><rect x="0" y="50" width="200" height="1.4" fill="${n ? "#3a3848" : "#e6d8c4"}"/>` +
   `<rect x="20" y="8" width="34" height="30" rx="1.5" fill="${n ? "#1b2f52" : "#bfe0f7"}" stroke="${n ? "#4a5568" : "#fff"}" stroke-width="1.6"/>` +
   (n ? '<circle cx="45" cy="16" r="2.4" fill="#f3eed2"/><g fill="#fff" opacity=".8"><circle cx="27" cy="14" r=".5"/><circle cx="34" cy="24" r=".4"/><circle cx="48" cy="28" r=".4"/></g>' : "") +
   `<rect x="16" y="38" width="42" height="3" fill="${n ? "#4a4860" : "#e2d2bc"}"/>` +
-  `<g transform="translate(30 38)" fill="${n ? "#5c5a70" : "#7d6b5a"}"><ellipse cx="6" cy="-4" rx="7" ry="4.5"/><circle cx="12" cy="-9" r="3.4"/>` +
-  `<path d="M10 -12 l1 -3 l2 2.4z M13 -12 l1.6 -3 l1 3z"/><path class="pb-tail" d="M-1 -3 q-6 -2 -5 -9" stroke="${n ? "#5c5a70" : "#7d6b5a"}" stroke-width="1.6" fill="none"/></g>` +
+  (cat
+    ? `<g transform="translate(30 38)" fill="${n ? "#5c5a70" : "#7d6b5a"}"><ellipse cx="6" cy="-4" rx="7" ry="4.5"/><circle cx="12" cy="-9" r="3.4"/>` +
+      `<path d="M10 -12 l1 -3 l2 2.4z M13 -12 l1.6 -3 l1 3z"/><path class="pb-tail" d="M-1 -3 q-6 -2 -5 -9" stroke="${n ? "#5c5a70" : "#7d6b5a"}" stroke-width="1.6" fill="none"/></g>`
+    : "") +
   `<g fill="${n ? "#4a4860" : "#e6d8c4"}" opacity=".9"><circle cx="40" cy="62" r="1.6"/><circle cx="46" cy="58" r="1.6"/><circle cx="52" cy="62" r="1.6"/><ellipse cx="46" cy="66" rx="3" ry="2.4"/></g>` +
   (bowl === null
     ? ""
@@ -203,6 +207,7 @@ export const BANNER_ART = {
   fountain: { vb: [7, 7, 66, 70], box: [56, 58] },
   litter: { vb: [4, 11, 72, 74], box: [96, 72] },
   robot: { vb: [6, 4, 68, 83], box: [96, 72] },
+  habitat: { vb: [1, 2, 78, 86], box: [96, 74] },
 };
 
 // The devices side by side up to `right` (x 192, or left of the mini card's detail button): up to three, drawn
@@ -243,7 +248,9 @@ export const bannerSvg = (items, night, uid, right) => {
       return `<g class="art ${esc(it.cls)}">${svg.replace(/(id="|url\(#)(pa-[a-z0-9]+)/g, `$1$2-${uid}-h${i}`)}</g>`;
     })
     .join("");
-  return `<svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">${petCornerSvg(night, l.bowl)}${devs}</svg>`;
+  // A corner of cages only has no cat on its sill and no pink bowl: they are for the other pets.
+  const cages = l.items.length > 0 && l.items.every((it) => it.kind === "habitat");
+  return `<svg class="scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">${cages ? petCornerSvg(night, null, false) : petCornerSvg(night, l.bowl)}${devs}</svg>`;
 };
 
 // Night picture: forced by illustration_theme, else Home Assistant's dark mode alone (a light theme keeps the day

@@ -175,3 +175,30 @@ lr.entity("switch.feeder_robot_gravite", "feeder_robot", "gravity_mode", "off");
 Object.assign(states, lr.states);
 Object.assign(entities, lr.entities);
 Object.assign(devices, lr.devices);
+
+// A small pet's cage (kind `habitat`): no integration, it is declared in `devices` (HABITAT). Its sensors are states
+// only, with no registry entry. The cleaning date is five days back whatever the day, and the sun is up, so the
+// hamster sleeps (a scene sets `sun.sun` to below_horizon to wake it).
+const HABITAT_PICTURE = `data:image/svg+xml;base64,${Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa8b4"/><stop offset="1" stop-color="#5f6d79"/></linearGradient></defs><rect width="320" height="180" fill="url(#w)"/><rect y="120" width="320" height="60" fill="#d9c08a"/><path d="M0 120q40-14 80 0t80 0 80 0 80 0V132H0Z" fill="#e7d3a0"/><rect x="60" y="66" width="62" height="54" fill="#c98d4f"/><path d="M52 68l39-34 39 34Z" fill="#a2603a"/><path d="M78 120v-18a13 13 0 0 1 26 0v18Z" fill="#3b2415"/><circle cx="232" cy="92" r="42" fill="none" stroke="#8a97a5" stroke-width="5"/><circle cx="232" cy="92" r="4" fill="#6e7b88"/><ellipse cx="160" cy="116" rx="26" ry="19" fill="#e2a038"/><ellipse cx="160" cy="124" rx="19" ry="10" fill="#f8ead0"/><text x="10" y="20" font-family="monospace" font-size="11" fill="#fff" opacity=".8">2026-11-13 08:12</text></svg>`
+).toString("base64")}`;
+const localDay = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toLocaleDateString("en-CA");
+const cage = mockRegistry("yaml");
+cage.entity("sensor.cage_temperature", "", "", "22.4", { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Cage temperature" });
+cage.entity("sensor.cage_humidity", "", "", "55", { unit_of_measurement: "%", device_class: "humidity", friendly_name: "Cage humidity" });
+cage.entity("sensor.cage_battery", "", "", "76", { unit_of_measurement: "%", device_class: "battery", friendly_name: "Cage sensor battery" });
+cage.entity("input_datetime.cage_cleaned", "", "", localDay(5), { has_date: true, has_time: false, friendly_name: "Cage cleaned" });
+cage.entity("camera.cage_camera", "", "", "idle", { entity_picture: HABITAT_PICTURE, friendly_name: "Cage camera" });
+cage.entity("sun.sun", "", "", "above_horizon", { friendly_name: "Sun" });
+Object.assign(states, cage.states);
+export const HABITAT = {
+  kind: "habitat",
+  name: "Hamster",
+  entities: {
+    temperature: "sensor.cage_temperature",
+    humidity: "sensor.cage_humidity",
+    battery_pct: "sensor.cage_battery",
+    cleaned: "input_datetime.cage_cleaned",
+    camera: "camera.cage_camera",
+  },
+};

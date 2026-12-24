@@ -2,7 +2,7 @@
 // Mini card
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { KIND_ICONS, esc, filterLevel, findDevices, fmtPct, known, num, svgIcon } from "./helpers.js";
+import { deviceIcon, esc, filterLevel, findDevices, fmtPct, fmtTemp, fmtUnit, known, num, svgIcon } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, MOTION_STYLE, inDialog } from "./styles.js";
 import { watchOutside } from "./base-card.js";
 import { ART_STYLE, PetCard } from "./full-card.js";
@@ -132,6 +132,32 @@ export class PetMiniCard extends PetCard {
         pct = known(this._s(e.litter_low)) ? (i.low ? 15 : 100) : null;
         value = i.low ? this._t("litter_low") : this._t(st.key);
       }
+    } else if (dev.kind === "habitat") {
+      // The temperature (then the humidity, then the cleaning when there is none); with an alert, what it is about:
+      // the reading that is off, the cleaning due, the battery, or the lost sensors.
+      const i = this._habitatInfo(dev);
+      const about = { too_hot: "temperature", too_cold: "temperature", too_humid: "humidity", too_dry: "humidity", cleaning_due: "cleaning", battery_low: "battery", offline: "offline" }[st.alerts[0]?.key];
+      const metric = about ?? (e.temperature ? "temperature" : e.humidity ? "humidity" : "cleaning");
+      if (metric === "temperature") {
+        id = e.temperature;
+        pct = i.tempPct;
+        value = i.temp === null ? "—" : fmtTemp(i.temp, i.unit, loc);
+      } else if (metric === "humidity") {
+        id = e.humidity;
+        pct = i.hum;
+        value = i.hum === null ? "—" : fmtPct(i.hum, loc);
+      } else if (metric === "battery") {
+        id = e.battery_pct;
+        pct = i.battery;
+        value = fmtPct(i.battery, loc);
+      } else if (metric === "offline") {
+        id = e.temperature || e.humidity || e.battery_pct || e.cleaned;
+        value = this._t("offline");
+      } else {
+        id = e.cleaned;
+        pct = i.cleanPct;
+        value = i.since === null ? "—" : i.due ? this._t("cleaning_due") : fmtUnit(i.left, "day", loc);
+      }
     } else {
       const filter = num(this._s(e.filter));
       const waterLow = this._s(e.water)?.state === "on";
@@ -141,7 +167,7 @@ export class PetMiniCard extends PetCard {
       if (!waterLow && st.cls === "ok") cls = filterLevel(filter) || "ok";
     }
     if (st.key === "unavailable") value = this._t("unavailable");
-    const icon = KIND_ICONS[dev.kind];
+    const icon = deviceIcon(dev);
     return `<div class="row clickable ${cls}" role="button" tabindex="0" data-key="${esc(dev.id)}" data-entity="${esc(id || "")}" aria-label="${esc(`${dev.name} ${value}`)}">
       ${svgIcon(icon)}<span class="lbl">${esc(dev.name)}</span>
       <div class="bar"><div style="width:${pct === null ? 0 : Math.max(0, Math.min(100, pct))}%"></div></div>

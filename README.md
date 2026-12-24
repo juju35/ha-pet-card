@@ -18,7 +18,7 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petlibro.png" alt="PETLIBRO" width="64">
 </p>
 
-Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot, PETLIBRO): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does.
+Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot, PETLIBRO): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does. A small pet's cage (a hamster's, say) can be added by hand, with no integration.
 
 Supported integrations:
 
@@ -49,6 +49,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - **Manual feed** in an in-card popup: the feeder's fixed amounts (Solo, Mini Pro, single-hopper feeders), a gram stepper (Infinity, Fresh Element) or one portion stepper per hopper (Gemini, YumShare dual-hopper)
 - Water fountains: water level, filter left, mode (normal / smart), pump, water purified and energy used today, battery, power, light and do not disturb switches
 - Litter boxes: litter level, waste bin, what the box does (cleaning, a cat inside, paused, maintenance), uses today and the last one, the last cat, litter weight, deodorizer days left; **Clean** and deodorize buttons. Litter-Robot: waste drawer and litter level (%), cat weight, cycles, a fault or a cat detected from its status code, **Clean** (a clean cycle)
+- **Small pet's cage** (a hamster, a gerbil…, [declared by hand](#small-pets-cage), no integration): temperature and humidity against limits you can set, the days left until the next cleaning (from a date helper, a button or a sensor) with a **Cleaned** button, the sensor's battery and a camera; 19 animals are drawn in their own cage (hamsters, gerbils, mice, a rat, a guinea pig, a degu, a chinchilla, a rabbit, a ferret, birds…), awake by day or at night as in real life
 - Filter and desiccant reset buttons, with a confirmation, once you have replaced them
 - Status chip per device and for the whole card: *Food low*, *Low water*, *Replace filter*, *Replace desiccant*, *Waste bin full*, *Waste bin almost full*, *Litter low*, *Replace deodorizer*, *Battery low*, *Offline*, the device's own error message
 - Click any value to open its Home Assistant history (more-info dialog)
@@ -159,14 +160,14 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `devices` | both | All | Devices to show, in this order: their name (as in Home Assistant) or their device id (set by the visual editor). Feeders first, then fountains, then litter boxes, when left out. An item can also be a device set by hand (YAML only, see [Devices set by hand](#devices-set-by-hand)) |
+| `devices` | both | All | Devices to show, in this order: their name (as in Home Assistant) or their device id (set by the visual editor). Feeders first, then fountains, then litter boxes, when left out. An item can also be a device set by hand (YAML only, see [Devices set by hand](#devices-set-by-hand)) or a [small pet's cage](#small-pets-cage) (the visual editor edits the first one, in its own section) |
 | `title` | both | `Pets` (translated) | Card title |
 | `illustration` | both | `true` | Illustrated header: the devices (up to three) in a pet corner with their animations; `false` keeps the classic header |
 | `illustration_theme` | both | `auto` | Header picture: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle (the devices' names) under the title |
 | `show_stats` | both | `true` | Today's figures: dispensed, meals, eaten, in the bowl, desiccant; purified water and energy for the fountains; uses, last cat, litter weight and deodorizer for the litter boxes |
-| `show_controls` | both | `true` | Buttons: feed, call pet, power, mode, light, do not disturb, filter and desiccant resets, clean and deodorize |
+| `show_controls` | both | `true` | Buttons: feed, call pet, power, mode, light, do not disturb, filter and desiccant resets, clean and deodorize, and the cage's Cleaned |
 | `show_camera` | both | `true` | The camera's latest picture (YumShare feeders and camera litter boxes, Jezza34000's integration); a click opens the live stream |
 | `show_illustration` | both | `true` | The animated illustration of each device, next to its levels |
 | `illustration_color` | both | `auto` | Colour of the Litter-Robot 4 / 5 drawing, which the integration does not report: `auto` (black), `black` or `white` |
@@ -267,6 +268,86 @@ The **Feed** button opens a popup at the top of the card with the amounts the fe
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed.png" alt="feed popup" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-dark.png" alt="feed popup dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-gemini.png" alt="feed popup, two hoppers" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-gemini-dark.png" alt="feed popup, two hoppers dark" width="400"> |
 
+## Small pet's cage
+
+A cage for a small pet (a hamster, a gerbil…) has no integration: you declare it as an item of `devices` with `kind: habitat` (YAML; the visual editor has a section for the first one). `animal` picks [the pet that is drawn](#the-animals), in its own cage: a nocturnal one (a hamster) sleeps by day and is awake at night, the others the other way round. The night follows `sun.sun` when you have it (below the horizon), else the hour in Home Assistant's time zone (from 8 pm to 6 am).
+
+```yaml
+type: custom:pet-card
+devices:
+  - kind: habitat
+    name: Hamster
+    animal: hamster
+    cage: terrarium
+    entities:
+      temperature: sensor.hamster_cage_temperature
+      humidity: sensor.hamster_cage_humidity
+      battery_pct: sensor.hamster_cage_battery
+      cleaned: input_datetime.hamster_cage_cleaned   # or an input_button, or a date / timestamp sensor
+      camera: camera.hamster_cage                    # shown only when set
+    cleaning_days: 14
+    temp_min: 18
+    temp_max: 26
+    humidity_min: 40
+    humidity_max: 70
+```
+
+All of it but `kind` is optional; each row, tile and alert only exists for the entities you give. The options above are the defaults.
+
+| Option | Default | Description |
+|---|---|---|
+| `name` | | Name of the cage (else the first entity's name, or `habitat`) |
+| `animal` | `hamster` | The pet drawn in the cage, see [The animals](#the-animals) |
+| `cage` | `terrarium` | The hamster's cage: `terrarium` (glass) or `bars` (a barred cage on a tray); every other animal has its own |
+| `entities.temperature` | | Temperature sensor (°C or °F) |
+| `entities.humidity` | | Humidity sensor (%) |
+| `entities.battery_pct` | | Battery level of the sensors (%) |
+| `entities.cleaned` | | When the cage was last cleaned: an `input_datetime` (date), an `input_button` (its last press) or a read-only sensor holding a date or a timestamp |
+| `entities.camera` | | Camera: its latest picture, a click opens the stream (`show_camera: false` hides it) |
+| `cleaning_days` | `14` | Days between two cleanings (a number above 0) |
+| `temp_min`, `temp_max` | `18`, `26` | Comfortable temperatures, in the sensor's own unit. For a sensor in °F the defaults are converted (64.4 and 78.8 °F), the ones you set are taken as they are |
+| `humidity_min`, `humidity_max` | `40`, `70` | Comfortable humidity (%) |
+
+An option that is not a number (or a `cleaning_days` that is not above 0) falls back to its default; `0` is a valid limit. So does an unknown `animal` or `cage`.
+
+The default limits suit a hamster and are the same for every animal: set the ones your pet needs.
+
+What the status chip says, in this order (the first one is shown, the others are in its tooltip):
+
+| Status | When |
+|---|---|
+| *Too hot* / *Too cold* (red) | More than 4 °C (7.2 °F) over `temp_max`, or more than 8 °C (14.4 °F) under `temp_min` |
+| *Too hot* / *Too cold* (orange) | Over `temp_max` or under `temp_min` (exactly at a limit is fine) |
+| *Offline* | The temperature sensor is missing, unavailable or unknown, or nothing but a helper (an `input_datetime` or an `input_button`, which are never unavailable) answers |
+| *Too humid* / *Too dry* | Over `humidity_max` or under `humidity_min` |
+| *Cleaning due* | `cleaning_days` days or more since the last cleaning (no alert while the date is unknown) |
+| *Battery low* | The battery is at 10 % or less |
+| *Asleep* / *Active* | Nothing to report: the pet sleeps, or is awake (at night for a nocturnal one, by day for the others) |
+
+The days since the last cleaning are calendar days in Home Assistant's time zone, not 24 hour slices: cleaned yesterday evening, it is "yesterday" this morning. The card shows the days left until the next cleaning (a bar of the interval that is left), the battery, and when the cage was last cleaned.
+
+### The animals
+
+| `animal` | Awake | Cage |
+|---|---|---|
+| `hamster` | At night | Glass terrarium, or a barred cage (`cage: bars`), with a wheel |
+| `russian_hamster`, `roborovski` | At night | Terrarium with a wheel |
+| `duprasi` (fat-tailed gerbil), `mouse`, `spiny_mouse`, `rat`, `chinchilla` | At night | Each its own |
+| `gerbil`, `guinea_pig`, `degu`, `rabbit`, `ferret` | By day | Each its own |
+| `canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_parrot` | By day | Bird cages |
+
+The visual editor lists them by name, and shows the choice of the cage for the hamster only.
+
+### Recording a cleaning
+
+The **Cleaned** button (with `show_controls`) asks first, then records the cleaning now: it sets an `input_datetime` to the current time (`input_datetime.set_datetime`) or presses an `input_button`. A read-only sensor, or an `input_datetime` that holds a time but no date, shows no button.
+
+To create the helper: **Settings → Devices & services → Helpers → Create helper → Date and/or time**, name it (*Hamster cage cleaned*), tick **Date** only (leave **Time** off) and create it. Its entity is `input_datetime.hamster_cage_cleaned`: put it under `entities.cleaned`, and set it once to the day of the last cleaning from its more-info dialog. An `input_button` (**Create helper → Button**) works too: press it after each cleaning.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat.png" alt="small pet's cage" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-dark.png" alt="small pet's cage dark" width="400"> |
+
 ## Screenshots
 
 | Light | Dark |
@@ -354,6 +435,52 @@ A dual-hopper feeder running low: each hopper's window blinks in turn, then both
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feeder-low.gif" alt="feeder low hopper animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feeder-low-dark.gif" alt="feeder low hopper animation dark" width="400"> |
+
+A small pet's cage by day: the hamster sleeps in its bedding, it breathes slowly and a "z" floats up:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep.gif" alt="sleeping hamster animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-dark.gif" alt="sleeping hamster animation dark" width="400"> |
+
+And at night, with the sun down: it runs in its wheel, the wheel turns and its legs move:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-active.gif" alt="running hamster animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-active-dark.gif" alt="running hamster animation dark" width="400"> |
+
+The other hamsters at night (`animal: hamster` with `cage: bars`, `russian_hamster`, `roborovski`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-hamsters.gif" alt="hamsters animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-hamsters-dark.gif" alt="hamsters animation dark" width="400"> |
+
+The other nocturnal animals (`duprasi`, `mouse`, `spiny_mouse`, `rat`, `chinchilla`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-night.gif" alt="nocturnal animals animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-night-dark.gif" alt="nocturnal animals animation dark" width="400"> |
+
+The animals awake by day (`gerbil`, `guinea_pig`, `degu`, `rabbit`, `ferret`):
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-day.gif" alt="animals awake by day animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-day-dark.gif" alt="animals awake by day animation dark" width="400"> |
+
+The birds (`canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_parrot`), awake by day too:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-birds.gif" alt="birds animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-birds-dark.gif" alt="birds animation dark" width="400"> |
+
+The same ones asleep, the nocturnal ones by day and the others at night:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-night.gif" alt="nocturnal animals asleep animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-night-dark.gif" alt="nocturnal animals asleep animation dark" width="400"> |
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-day.gif" alt="diurnal animals asleep animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-day-dark.gif" alt="diurnal animals asleep animation dark" width="400"> |
 
 The feed popup: an amount is picked, then the popup is cancelled.
 

@@ -2,8 +2,9 @@
 // Base card: state, status of each device, popups and actions
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
-import { PLATFORMS, configEntityIds, deviceLabel, esc, feedDefault, feedDualSpec, feedListSpec, feedSpec, fmtLang, fmtNum, fmtUnit, known, listDefault, litterActivity, morph, num, pressService, resolve, robotActivity, svgIcon, t } from "./helpers.js";
+import { PLATFORMS, configEntityIds, daysSince, deviceLabel, esc, feedDefault, feedDualSpec, feedListSpec, feedSpec, fmtLang, fmtNum, fmtUnit, habitatLimits, known, listDefault, litterActivity, morph, num, pressService, resolve, robotActivity, svgIcon, t, tempUnit, zoneParts } from "./helpers.js";
 import { FEED_ANIM_MS, PETKIT_LOGO, art, bannerSvg, hasCamera, isDual, isNight } from "./illustrations.js";
+import { SMALL_PETS, petOf } from "./small-pets.js";
 import { BASE_STYLE, CONFIRM_GUARD_MS, MOTION_STYLE, inDialog } from "./styles.js";
 import { BANNER_STYLE } from "./full-card.js";
 
@@ -104,7 +105,13 @@ export class PetBase extends HTMLElement {
   _deps() {
     const h = this._hass;
     const ids = [...(resolve(h) || []).flatMap((d) => Object.values(d.entities)), ...configEntityIds(this._config)];
-    return [h.entities, h.devices, h.language, h.locale, h.themes?.darkMode, h.localize, ...ids.map((id) => h.states?.[id])];
+    // A cage also follows the sun (its pet sleeps by day or at night) and Home Assistant's time zone (its cleaning days).
+    const cage = this._hasHabitat() ? [h.states?.["sun.sun"], h.config?.time_zone] : [];
+    return [h.entities, h.devices, h.language, h.locale, h.themes?.darkMode, h.localize, ...ids.map((id) => h.states?.[id]), ...cage];
+  }
+
+  _hasHabitat() {
+    return [].concat(this._config?.devices ?? []).some((w) => w && typeof w === "object" && w.device === undefined && w.kind === "habitat");
   }
 
   get hass() {
@@ -259,6 +266,7 @@ export class PetBase extends HTMLElement {
 
   _status(dev) {
     if (this._unavailable(dev)) return { cls: "idle", key: "unavailable", alerts: [] };
+    if (dev.kind === "habitat") return this._habitatStatus(dev);
     const e = dev.entities;
     const alerts = [];
     if (dev.kind === "feeder") {
@@ -362,6 +370,73 @@ export class PetBase extends HTMLElement {
     return { cls: "ok", key: "ready", alerts };
   }
 
+  // A small pet's cage: its readings against its limits (in the temperature sensor's unit), the days since its last
+  // cleaning, and what the pet does. { temp, unit, tempPct, hum, battery, since, left, cleanPct, due, days, lim }.
+  _habitatInfo(dev) {
+    const e = dev.entities;
+    const o = dev.habitat ?? {};
+    const days = o.cleaningDays ?? 14;
+    const ts = this._s(e.temperature);
+    const unit = tempUnit(ts);
+    const lim = habitatLimits(o, unit);
+    const temp = num(ts);
+    const since = e.cleaned ? daysSince(e.cleaned, this._s(e.cleaned), this._hass.config?.time_zone) : null;
+    const left = since === null ? null : days - since;
+    return {
+      temp,
+      unit,
+      lim,
+      // The temperature bar spans from the critical cold to the critical heat.
+      tempPct: temp !== null && lim.hot > lim.cold ? Math.round(((temp - lim.cold) / (lim.hot - lim.cold)) * 1000) / 10 : null,
+      hum: num(this._s(e.humidity)),
+      battery: num(this._s(e.battery_pct)),
+      since,
+      left,
+      days,
+      cleanPct: left === null ? null : Math.round((Math.max(0, left) / days) * 1000) / 10,
+      due: left !== null && left <= 0,
+    };
+  }
+
+  // Awake or asleep: a nocturnal pet (a hamster) is up at night, the others (a bird) by day.
+  _habitatAwake(dev) {
+    return this._habitatNight() === !!SMALL_PETS[petOf(dev.habitat?.animal)].night;
+  }
+
+  // Night for the pets: the sun's position when Home Assistant has one, else the
+  // hour in its time zone. Not the banner's day or night picture, which follows the theme.
+  _habitatNight() {
+    const sun = known(this._s("sun.sun"));
+    if (sun === "below_horizon") return true;
+    if (sun === "above_horizon") return false;
+    const hour = zoneParts(Date.now(), this._hass.config?.time_zone)?.hour ?? 12;
+    return hour >= 20 || hour < 6;
+  }
+
+  // A cage: temperature (critical well past a limit), a lost sensor, humidity, a cleaning due and a low battery; else
+  // asleep or active, as its pet lives by day or at night.
+  _habitatStatus(dev) {
+    const e = dev.entities;
+    const i = this._habitatInfo(dev);
+    const alerts = [];
+    if (i.temp !== null) {
+      if (i.temp > i.lim.hot) alerts.push({ cls: "crit", key: "too_hot" });
+      else if (i.temp > i.lim.tMax) alerts.push({ cls: "warn", key: "too_hot" });
+      else if (i.temp < i.lim.cold) alerts.push({ cls: "crit", key: "too_cold" });
+      else if (i.temp < i.lim.tMin) alerts.push({ cls: "warn", key: "too_cold" });
+    }
+    // A helper (input_datetime, input_button) never goes unavailable: the cage is offline when it has no other entity that answers.
+    const others = Object.values(e).filter((id) => !/^input_(datetime|button)\./.test(id));
+    if ((e.temperature && i.temp === null) || !others.some((id) => known(this._s(id)))) alerts.push({ cls: "warn", key: "offline" });
+    if (i.hum !== null) {
+      if (i.hum > i.lim.hMax) alerts.push({ cls: "warn", key: "too_humid" });
+      else if (i.hum < i.lim.hMin) alerts.push({ cls: "warn", key: "too_dry" });
+    }
+    if (i.due) alerts.push({ cls: "warn", key: "cleaning_due" });
+    if (i.battery !== null && i.battery <= 10) alerts.push({ cls: "warn", key: "battery_low" });
+    return alerts.length ? { ...alerts[0], alerts } : { cls: "ok", key: this._habitatAwake(dev) ? "active" : "asleep", alerts };
+  }
+
   // A feeder dispensing: Jezza34000's `feeding` sensor, else for a while after a manual feed sent from the card or
   // a rise of its meals or amounts dispensed today (the first values read only set the reference).
   _feeding(dev) {
@@ -442,6 +517,7 @@ export class PetBase extends HTMLElement {
         : this._s(e.power)?.state !== "off" && this._s(e.dnd_state)?.state !== "on" && !/pause/i.test(known(this._s(e.mode)) || "");
       return { kind: "fountain", o: {}, cls: [led, live && !dry && flowing ? "on" : "", dry ? "dry" : ""].filter(Boolean).join(" ") };
     }
+    if (dev.kind === "habitat") return { kind: "habitat", o: { active: this._habitatAwake(dev), animal: dev.habitat?.animal, cage: dev.habitat?.cage }, cls: led };
     const i = this._litterInfo(dev);
     const cleaning = live && i.act === "cleaning";
     const cat = live && !cleaning && (i.act === "cat" || i.occupied);
@@ -573,6 +649,11 @@ export class PetBase extends HTMLElement {
           { text: this._t("confirm_off", { name }), ok: this._t("turn_off"), run: () => this._call("switch", "turn_off", { entity_id: entity }) },
           from
         );
+      case "cleaned":
+        return this._openDialog(
+          { text: this._t("confirm_cleaned", { name }), ok: this._t("cleaned_done"), run: () => this._markCleaned(entity) },
+          from
+        );
       case "toggle":
         return this._call("switch", "toggle", { entity_id: entity });
       case "press":
@@ -588,6 +669,14 @@ export class PetBase extends HTMLElement {
   _press(entity) {
     const [domain, service] = pressService(entity);
     return this._call(domain, service, { entity_id: entity });
+  }
+
+  // The cage was just cleaned: an input_datetime is set to now (as a timestamp, which Home Assistant reads in its own
+  // time zone), an input_button is pressed.
+  _markCleaned(entity) {
+    return String(entity).startsWith("input_datetime.")
+      ? this._call("input_datetime", "set_datetime", { entity_id: entity, timestamp: Math.floor(Date.now() / 1000) })
+      : this._press(entity);
   }
 
   _dialogClick(el, path) {

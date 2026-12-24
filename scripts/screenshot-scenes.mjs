@@ -2,6 +2,8 @@
 // Kept apart from the renderer so the tests can check them without a browser.
 // `states` overrides mock states of the scene; `clicks` are clicked once the card is mounted.
 
+import { HABITAT } from "./mock-states.mjs";
+
 const pair = ["solo", "fountain"];
 const alerts = {
   "binary_sensor.distributeur_cuisine_niveau": { state: "on" },
@@ -20,10 +22,52 @@ const lightShots = [
   { file: "card-feed-gemini", type: "pet-card", theme: "light", width: 460, config: { devices: ["gemini"] }, clicks: ['[data-action="feed"]'] },
   { file: "card-litter", type: "pet-card", theme: "light", width: 460, config: { devices: ["t4", "litter"] } },
   { file: "card-litter-robot", type: "pet-card", theme: "light", width: 460, config: { devices: ["lr4", "lr3"] } },
+  // A small pet's cage declared by hand (no integration): the hamster sleeps by day, the camera picture above it.
+  { file: "card-habitat", type: "pet-card", theme: "light", width: 460, config: { devices: [HABITAT] } },
   { file: "mini-card", type: "pet-mini-card", theme: "light", width: 380, config: {} },
   { file: "mini-card-zoom", type: "pet-mini-card", theme: "light", width: 460, config: { devices: pair }, clicks: [".zoom"] },
 ];
 const withDarkTwins = (light) => [...light, ...light.map((s) => ({ ...s, file: `${s.file}-dark`, theme: "dark" }))];
+
+// Several cages in one card, one per animal: only the drawings and the status, on one loop of their animations.
+const NIGHT = { "sun.sun": { state: "below_horizon" } };
+const cages = (file, pets, states = {}) => ({
+  file,
+  type: "pet-card",
+  theme: "light",
+  width: 460,
+  config: { devices: pets.map(([name, animal, cage]) => ({ ...HABITAT, name, animal, cage })), show_camera: false, show_stats: false, show_controls: false },
+  states,
+  seconds: 4.8,
+  events: [],
+});
+const NOCTURNAL = [
+  ["Fat-tailed gerbil", "duprasi"],
+  ["Mouse", "mouse"],
+  ["Spiny mouse", "spiny_mouse"],
+  ["Rat", "rat"],
+  ["Chinchilla", "chinchilla"],
+];
+const DIURNAL = [
+  ["Gerbil", "gerbil"],
+  ["Guinea pig", "guinea_pig"],
+  ["Degu", "degu"],
+  ["Rabbit", "rabbit"],
+  ["Ferret", "ferret"],
+];
+const HAMSTERS = [
+  ["Hamster", "hamster", "bars"],
+  ["Russian hamster", "russian_hamster"],
+  ["Roborovski hamsters", "roborovski"],
+];
+const BIRDS = [
+  ["Canary", "canary"],
+  ["Budgies", "budgie"],
+  ["Zebra finches", "zebra_finch"],
+  ["Lovebirds", "lovebird"],
+  ["Cockatiel", "cockatiel"],
+  ["Grey parrot", "grey_parrot"],
+];
 export const shots = withDarkTwins(lightShots);
 
 // One looping GIF per animation: each scenario replays `events` (a click on a card element, or a state update)
@@ -206,5 +250,33 @@ const lightGifs = [
       },
     ],
   },
+  // A small pet's cage: by day the hamster sleeps curled in its bedding (it breathes, a "z" floats up); at night, with
+  // the sun down, it runs in its wheel (the wheel turns, its legs move). Both loops last one period of their motion.
+  {
+    file: "card-habitat-asleep",
+    type: "pet-card",
+    theme: "light",
+    width: 460,
+    config: { devices: [HABITAT], show_camera: false, show_stats: false },
+    seconds: 4.8,
+    events: [],
+  },
+  {
+    file: "card-habitat-active",
+    type: "pet-card",
+    theme: "light",
+    width: 460,
+    config: { devices: [HABITAT], show_camera: false, show_stats: false },
+    states: { "sun.sun": { state: "below_horizon" } },
+    seconds: 4.8,
+    events: [],
+  },
+  // Every other animal, awake then asleep.
+  cages("card-habitat-hamsters", HAMSTERS, NIGHT),
+  cages("card-habitat-night", NOCTURNAL, NIGHT),
+  cages("card-habitat-day", DIURNAL),
+  cages("card-habitat-birds", BIRDS),
+  cages("card-habitat-asleep-night", [...HAMSTERS, ...NOCTURNAL]),
+  cages("card-habitat-asleep-day", [...DIURNAL, ...BIRDS], NIGHT),
 ];
 export const gifs = withDarkTwins(lightGifs);
