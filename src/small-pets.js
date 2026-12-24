@@ -3,7 +3,10 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 
-// The `animal` option of a cage, and when it is awake: `night` for the nocturnal ones, by day for the others.
+// The comfortable temperatures of a bird, in °C.
+const BIRD_TEMP = [18, 27];
+// The `animal` option of a cage, when it is awake (`night` for the nocturnal ones, by day for the others) and its
+// comfortable temperatures in °C (`temp`: those of a rodent, HABITAT_DEFAULTS, when left out).
 export const SMALL_PETS = {
   hamster: { night: true },
   russian_hamster: { night: true },
@@ -13,17 +16,17 @@ export const SMALL_PETS = {
   mouse: { night: true },
   spiny_mouse: { night: true },
   rat: { night: true },
-  guinea_pig: {},
+  guinea_pig: { temp: [18, 24] },
   degu: {},
-  chinchilla: { night: true },
-  rabbit: { icon: ICONS.rabbit },
-  ferret: {},
-  canary: { icon: ICONS.bird },
-  budgie: { icon: ICONS.bird },
-  zebra_finch: { icon: ICONS.bird },
-  lovebird: { icon: ICONS.bird },
-  cockatiel: { icon: ICONS.bird },
-  grey_parrot: { icon: ICONS.bird },
+  chinchilla: { night: true, temp: [10, 21] },
+  rabbit: { icon: ICONS.rabbit, temp: [16, 22] },
+  ferret: { temp: [15, 24] },
+  canary: { icon: ICONS.bird, temp: BIRD_TEMP },
+  budgie: { icon: ICONS.bird, temp: BIRD_TEMP },
+  zebra_finch: { icon: ICONS.bird, temp: BIRD_TEMP },
+  lovebird: { icon: ICONS.bird, temp: BIRD_TEMP },
+  cockatiel: { icon: ICONS.bird, temp: BIRD_TEMP },
+  grey_parrot: { icon: ICONS.bird, temp: BIRD_TEMP },
 };
 // The `cage` option: the hamster has two; every other pet has its own.
 export const HAMSTER_CAGES = ["terrarium", "bars"];

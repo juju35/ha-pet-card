@@ -361,14 +361,15 @@ export const tempUnit = (s) => String(s?.attributes?.unit_of_measurement ?? "").
 
 const round2 = (v) => Math.round(v * 100) / 100;
 
-// The limits in the sensor's unit: `hot` and `cold` are the critical ones. Rounded, so that a reading exactly on a
+// The limits in the sensor's unit (those set, else the animal's): `hot` and `cold` are the critical ones. Rounded, so that a reading exactly on a
 // converted limit is not pushed over it by floating point (64.4 − 14.4 is not quite 50).
 export const habitatLimits = (o, unit) => {
   const f = FAHRENHEIT.test(unit);
   const conv = (c) => (f ? round2(c * 1.8 + 32) : c);
   const k = f ? 1.8 : 1;
-  const tMin = o?.tempMin ?? conv(HABITAT_DEFAULTS.tempMin);
-  const tMax = o?.tempMax ?? conv(HABITAT_DEFAULTS.tempMax);
+  const [low, high] = SMALL_PETS[petOf(o?.animal)].temp ?? [HABITAT_DEFAULTS.tempMin, HABITAT_DEFAULTS.tempMax];
+  const tMin = o?.tempMin ?? conv(low);
+  const tMax = o?.tempMax ?? conv(high);
   return {
     tMin,
     tMax,

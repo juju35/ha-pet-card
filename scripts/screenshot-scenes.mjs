@@ -29,7 +29,8 @@ const lightShots = [
 ];
 const withDarkTwins = (light) => [...light, ...light.map((s) => ({ ...s, file: `${s.file}-dark`, theme: "dark" }))];
 
-// Several cages in one card, one per animal: only the drawings and the status, on one loop of their animations.
+// Several cages in one card, one per animal: only the drawings and the status, on one loop of their animations. At
+// a temperature that suits them all.
 const NIGHT = { "sun.sun": { state: "below_horizon" } };
 const cages = (file, pets, states = {}) => ({
   file,
@@ -37,7 +38,7 @@ const cages = (file, pets, states = {}) => ({
   theme: "light",
   width: 460,
   config: { devices: pets.map(([name, animal, cage]) => ({ ...HABITAT, name, animal, cage })), show_camera: false, show_stats: false, show_controls: false },
-  states,
+  states: { "sensor.cage_temperature": { state: "20.4" }, ...states },
   seconds: 4.8,
   events: [],
 });

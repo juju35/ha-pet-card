@@ -305,12 +305,12 @@ All of it but `kind` is optional; each row, tile and alert only exists for the e
 | `entities.cleaned` | | When the cage was last cleaned: an `input_datetime` (date), an `input_button` (its last press) or a read-only sensor holding a date or a timestamp |
 | `entities.camera` | | Camera: its latest picture, a click opens the stream (`show_camera: false` hides it) |
 | `cleaning_days` | `14` | Days between two cleanings (a number above 0) |
-| `temp_min`, `temp_max` | `18`, `26` | Comfortable temperatures, in the sensor's own unit. For a sensor in °F the defaults are converted (64.4 and 78.8 °F), the ones you set are taken as they are |
+| `temp_min`, `temp_max` | [the animal's](#the-animals) (`18`, `26` for a hamster) | Comfortable temperatures, in the sensor's own unit. For a sensor in °F the defaults are converted (64.4 and 78.8 °F for a hamster), the ones you set are taken as they are |
 | `humidity_min`, `humidity_max` | `40`, `70` | Comfortable humidity (%) |
 
 An option that is not a number (or a `cleaning_days` that is not above 0) falls back to its default; `0` is a valid limit. So does an unknown `animal` or `cage`.
 
-The default limits suit a hamster and are the same for every animal: set the ones your pet needs.
+The default temperatures follow the [`animal`](#the-animals), the default humidity is the same for all: set the ones your pet needs.
 
 What the status chip says, in this order (the first one is shown, the others are in its tooltip):
 
@@ -328,13 +328,19 @@ The days since the last cleaning are calendar days in Home Assistant's time zone
 
 ### The animals
 
-| `animal` | Awake | Cage |
-|---|---|---|
-| `hamster` | At night | Glass terrarium, or a barred cage (`cage: bars`), with a wheel |
-| `russian_hamster`, `roborovski` | At night | Terrarium with a wheel |
-| `duprasi` (fat-tailed gerbil), `mouse`, `spiny_mouse`, `rat`, `chinchilla` | At night | Each its own |
-| `gerbil`, `guinea_pig`, `degu`, `rabbit`, `ferret` | By day | Each its own |
-| `canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_parrot` | By day | Bird cages |
+| `animal` | Awake | Temperatures | Cage |
+|---|---|---|---|
+| `hamster` | At night | 18–26 °C | Glass terrarium, or a barred cage (`cage: bars`), with a wheel |
+| `russian_hamster`, `roborovski` | At night | 18–26 °C | Each its own, with a wheel |
+| `duprasi` (fat-tailed gerbil), `mouse`, `spiny_mouse`, `rat` | At night | 18–26 °C | Each its own |
+| `chinchilla` | At night | 10–21 °C | Its own |
+| `gerbil`, `degu` | By day | 18–26 °C | Each its own |
+| `guinea_pig` | By day | 18–24 °C | Its own |
+| `rabbit` | By day | 16–22 °C | Its own |
+| `ferret` | By day | 15–24 °C | Its own |
+| `canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_parrot` | By day | 18–27 °C | Bird cages |
+
+The temperatures are the default `temp_min` and `temp_max`, taken from general veterinary references: your pet's age, health or breed may call for others, ask your veterinarian.
 
 The visual editor lists them by name, and shows the choice of the cage for the hamster only.
 

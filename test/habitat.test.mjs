@@ -175,6 +175,20 @@ test("status: °F sensors convert the default limits and the margins, not the us
     assert.ok(cage({ "sensor.cage_temperature": { state: "72.5", attributes: { unit_of_measurement: "°F" } } })._render().includes("72.5°F"));
     const lim = L.habitatLimits({}, "°F");
     assert.deepEqual(plain([lim.tMin, lim.tMax, lim.cold, lim.hot]), [64.4, 78.8, 50, 86]);
+    // Each animal has its own, a rodent's when it has none; what is set wins, one limit at a time.
+    const of = (o, unit = "°C") => {
+      const l = L.habitatLimits(L.habitatOptions(o), unit);
+      return plain([l.tMin, l.tMax]);
+    };
+    const limits = { chinchilla: [10, 21], rabbit: [16, 22], ferret: [15, 24], guinea_pig: [18, 24] };
+    const birds = ["canary", "budgie", "zebra_finch", "lovebird", "cockatiel", "grey_parrot"];
+    for (const animal of Object.keys(L.SMALL_PETS)) assert.deepEqual(of({ animal }), limits[animal] ?? (birds.includes(animal) ? [18, 27] : [18, 26]), animal);
+    assert.deepEqual(of({ animal: "chinchilla" }, "°F"), [50, 69.8]);
+    assert.deepEqual(of({ animal: "chinchilla", temp_max: 23 }), [10, 23]);
+    assert.deepEqual(of({ animal: "dragon" }), [18, 26]);
+    // At 25 °C a chinchilla is too hot, a hamster is fine
+    const at25 = (animal) => keys(cage({ "sensor.cage_temperature": "25" }, { devices: [{ ...HABITAT, animal, temp_min: undefined, temp_max: undefined }] }));
+    assert.deepEqual([at25("chinchilla"), at25("hamster")], [["too_hot"], []]);
     assert.deepEqual(plain(L.habitatLimits({}, "°C")), { tMin: 18, tMax: 26, cold: 10, hot: 30, hMin: 40, hMax: 70 });
   });
 });
@@ -621,7 +635,7 @@ test("animals: each has its own drawing, awake and asleep, with unique ids and o
 test("animals: a nocturnal one is awake at night, the others by day; an unknown one is a hamster", async () => {
   await at(NOW, () => {
     const says = (animal, sun) => {
-      const c = cage({ "sun.sun": sun }, { devices: [withCage({ animal })] });
+      const c = cage({ "sun.sun": sun, "sensor.cage_temperature": "20" }, { devices: [withCage({ animal })] });
       return [c._status(devOf(c)).key, c._render().includes("hm-breath")];
     };
     for (const [animal, { night }] of Object.entries(L.SMALL_PETS)) {
