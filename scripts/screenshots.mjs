@@ -81,6 +81,36 @@ const openCard = async (browser, s) => {
 const clickSel = (sel) =>
   window.__card.shadowRoot.querySelector(sel)?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
 
+// The animated elements drawn with their computed style, their animation off. Chromium draws an animated element in a
+// layer of its own, whose edges vary by a few pixels with the load of the machine: enough for another GIF palette.
+const holdStill = async () => {
+  const styles = new Map(); // element → its animated properties
+  for (const a of window.__born.keys()) {
+    const { target, pseudoElement } = a.effect;
+    if (!target || pseudoElement) continue;
+    if (!styles.has(target)) styles.set(target, new Set());
+    for (const { offset, computedOffset, easing, composite, ...props } of a.effect.getKeyframes())
+      for (const name of Object.keys(props)) styles.get(target).add(name);
+  }
+  // Every value is read before any is set: an element may inherit from another.
+  const held = [...styles].map(([el, names]) => {
+    const now = getComputedStyle(el);
+    return { el, style: el.getAttribute("style"), values: [...names].map((name) => [name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), now[name]]) };
+  });
+  for (const { el, values } of held) {
+    for (const [name, value] of values) el.style.setProperty(name, value, "important");
+    el.style.setProperty("animation-name", "none", "important");
+  }
+  window.__held = held;
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+};
+
+// Their animations back, new ones: started at the beginning of the GIF, as the ones they replace.
+const letGo = () => {
+  for (const { el, style } of window.__held) style === null ? el.removeAttribute("style") : el.setAttribute("style", style);
+  window.__born.clear();
+};
+
 const recordGif = async (browser, g, fps = 15) => {
   const page = await openCard(browser, g);
   await page.waitForTimeout(400);
@@ -98,6 +128,8 @@ const recordGif = async (browser, g, fps = 15) => {
     window.__eventAt = 0;
   });
   const events = [...g.events];
+  // Without an event, only animations that loop; an event also starts transitions, which must run on.
+  const loops = !events.length;
   const frames = Math.round(fps * g.seconds);
   for (let i = 0; i < frames; i++) {
     const t = (i * 1000) / fps;
@@ -134,7 +166,9 @@ const recordGif = async (browser, g, fps = 15) => {
         a.currentTime = Math.max(0, t - window.__born.get(a));
       }
     }, t);
+    if (loops) await page.evaluate(holdStill);
     await page.screenshot({ path: join(dir, `f${String(i).padStart(3, "0")}.png`), clip });
+    if (loops) await page.evaluate(letGo);
   }
   await page.close();
   const out = `${root}screenshots/${g.file}.gif`;
