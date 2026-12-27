@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { devices, entities, states } from "./mock-states.mjs";
 import { replaceIfChanged } from "./pixels.mjs";
 import { gifs, shots } from "./screenshot-scenes.mjs";
+import { mine } from "./shard.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const cardJs = readFileSync(`${root}dist/pet-card.js`, "utf8");
@@ -157,7 +158,7 @@ const browser = await chromium.launch({
   args: [...(process.env.CHROMIUM_PATH ? ["--no-sandbox"] : []), "--disable-partial-raster"],
 });
 const shotDir = mkdtempSync(join(tmpdir(), "pc-shots-"));
-for (const s of shots) {
+for (const s of shots.filter(mine)) {
   // A fresh page for each capture: the card script declares its classes and custom elements once per page.
   const page = await openCard(browser, s);
   await page.waitForTimeout(800);
@@ -173,5 +174,5 @@ for (const s of shots) {
   await page.close();
 }
 rmSync(shotDir, { recursive: true });
-for (const g of gifs) await recordGif(browser, g);
+for (const g of gifs.filter(mine)) await recordGif(browser, g);
 await browser.close();
