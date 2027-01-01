@@ -93,6 +93,7 @@ export default {
   color_auto: "Automatisk",
   color_black: "Sort",
   color_white: "Hvid",
+  animations: "Animationer",
   illustration: "Illustreret overskrift",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatisk (følger temaet)",

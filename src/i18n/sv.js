@@ -93,6 +93,7 @@ export default {
   color_auto: "Automatisk",
   color_black: "Svart",
   color_white: "Vit",
+  animations: "Animationer",
   illustration: "Illustrerad rubrik",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (följer temat)",

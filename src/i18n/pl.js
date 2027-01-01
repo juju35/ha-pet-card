@@ -93,6 +93,7 @@ export default {
   color_auto: "Automatycznie",
   color_black: "Czarny",
   color_white: "Biały",
+  animations: "Animacje",
   illustration: "Ilustrowany nagłówek",
   illustration_theme: "Motyw ilustracji",
   theme_auto: "Automatycznie (według motywu)",

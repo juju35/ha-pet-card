@@ -166,6 +166,7 @@ language: fr
 | `devices` | both | All | Devices to show, in this order: their name (as in Home Assistant) or their device id (set by the visual editor). Feeders first, then fountains, then litter boxes, when left out. An item can also be a device set by hand (YAML only, see [Devices set by hand](#devices-set-by-hand)) or a [small pet's cage](#small-pets-cage) (the visual editor edits the first one, in its own section) |
 | `title` | both | `Pets` (translated) | Card title |
 | `illustration` | both | `true` | Illustrated header: the devices (up to three) in a pet corner with their animations; `false` keeps the classic header |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | Header picture: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle (the devices' names) under the title |

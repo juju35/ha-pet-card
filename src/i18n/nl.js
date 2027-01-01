@@ -93,6 +93,7 @@ export default {
   color_auto: "Automatisch",
   color_black: "Zwart",
   color_white: "Wit",
+  animations: "Animaties",
   illustration: "Geïllustreerde koptekst",
   illustration_theme: "Thema van de illustratie",
   theme_auto: "Automatisch (volgt het thema)",

@@ -93,6 +93,7 @@ export default {
   color_auto: "Automat",
   color_black: "Negru",
   color_white: "Alb",
+  animations: "Animații",
   illustration: "Antet ilustrat",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

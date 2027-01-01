@@ -93,6 +93,7 @@ export default {
   color_auto: "Аутоматски",
   color_black: "Црна",
   color_white: "Бела",
+  animations: "Анимације",
   illustration: "Илустровано заглавље",
   illustration_theme: "Тема илустрације",
   theme_auto: "Аутоматски (прати тему)",

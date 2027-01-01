@@ -93,6 +93,7 @@ export default {
   color_auto: "Automaticky",
   color_black: "Čierna",
   color_white: "Biela",
+  animations: "Animácie",
   illustration: "Ilustrovaná hlavička",
   illustration_theme: "Téma ilustrácie",
   theme_auto: "Automaticky (podľa témy)",
