@@ -93,6 +93,7 @@ export default {
   color_auto: "Automatique",
   color_black: "Noire",
   color_white: "Blanche",
+  animations: "Animations",
   illustration: "En-tête illustré",
   illustration_theme: "Thème de l'illustration",
   theme_auto: "Automatique (suit le thème)",

@@ -93,6 +93,7 @@ export default {
   color_auto: "Automātiski",
   color_black: "Melna",
   color_white: "Balta",
+  animations: "Animācijas",
   illustration: "Ilustrēta galvene",
   illustration_theme: "Ilustrācijas tēma",
   theme_auto: "Automātiski (seko tēmai)",

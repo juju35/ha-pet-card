@@ -93,6 +93,7 @@ export default {
   color_auto: "Автоматично",
   color_black: "Черен",
   color_white: "Бял",
+  animations: "Анимации",
   illustration: "Илюстрирано заглавие",
   illustration_theme: "Тема на илюстрацията",
   theme_auto: "Автоматично (следва темата)",
