@@ -483,7 +483,7 @@ export const findDevices = (hass, config) => {
       }
       if (!Object.keys(entities).length && !extra.feedButtons.length && w.kind !== "habitat") return null;
       const kind = KIND_ORDER.includes(w.kind) ? w.kind : "feeder";
-      const name = typeof w.name === "string" && w.name ? w.name : hass.states?.[Object.values(entities)[0]]?.attributes?.friendly_name || kind;
+      const name = typeof w.name === "string" && w.name ? w.name : hass.states?.[Object.values(entities)[0]]?.attributes?.friendly_name || (kind === "habitat" ? t(hass, config, `animal_${petOf(w.animal)}`) : kind);
       return { id: `${YAML_PLATFORM}:${i}`, kind, platform: YAML_PLATFORM, name, model: typeof w.model === "string" ? w.model : "", entities, ...extra, ...(kind === "habitat" ? { habitat: habitatOptions(w) } : {}) };
     })
     .filter(Boolean);

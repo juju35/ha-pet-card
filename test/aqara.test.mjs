@@ -132,3 +132,29 @@ test("status, settings and both cards", () => {
   assert.ok(setup({ "select.cat_mode": "manual" }).html.includes("no automatic meal"));
   assert.ok(setup({}, PetMiniCard).html.includes("class=\"row"));
 });
+
+test("a cat or a dog without any entity: drawn and named, never unavailable, and its section can be hidden", () => {
+  for (const [animal, name] of [["cat", "Cat"], ["dog", "Dog"]]) {
+    for (const Card of [PetCard, PetMiniCard]) {
+      const { card, hass, html } = setup({}, Card);
+      const feeder = card._devices[0].id;
+      const render = (c) => {
+        card._config = { ...card._config, devices: [feeder, { kind: "habitat", animal }], ...c };
+        return card._render();
+      };
+      const shown = render({});
+      const pet = card._devices[1];
+      assert.equal(pet.name, name);
+      assert.notEqual(card._status(pet).key, "unavailable");
+      assert.deepEqual(plain(card._status(pet).alerts), []);
+      assert.ok(shown.includes(`data-key="${pet.id}"`) && shown.includes(`· ${name}`));
+      const hidden = render({ show_pet: false });
+      assert.ok(!hidden.includes(`data-key="${pet.id}"`) && !hidden.includes(`· ${name}`));
+      // Still in the header's picture.
+      assert.ok(hidden.includes("pa-hmfur") && !html.includes("pa-hmfur"));
+      // The pet does not hide that the feeder is gone.
+      for (const id of Object.values(card._devices[0].entities)) hass.states[id] = { ...hass.states[id], state: "unavailable" };
+      assert.equal(card._overall(card._devices).key, "unavailable");
+    }
+  }
+});

@@ -197,7 +197,7 @@ export class PetMiniCard extends PetCard {
     return `<style>${BASE_STYLE}${DIALOG_STYLE}${MINI_STYLE}${ART_STYLE}${this._bannerStyle()}${MOTION_STYLE}</style>
       <ha-card>
         ${this._header(devices)}
-        <div class="content">${devices.map((d) => this._row(d)).join("")}${foot}</div>
+        <div class="content">${this._listed(devices).map((d) => this._row(d)).join("")}${foot}</div>
       </ha-card>`;
   }
 }

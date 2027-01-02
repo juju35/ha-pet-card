@@ -59,6 +59,9 @@ export const textWidth = (el) => {
   return Math.max(w, el.scrollWidth > el.clientWidth ? el.scrollWidth : el.getBoundingClientRect().width);
 };
 
+// A cat or a dog declared without any entity is only drawn: it cannot be unavailable, nor stand for the devices that are.
+const isPicture = (dev) => dev.kind === "habitat" && SMALL_PETS[petOf(dev.habitat?.animal)].free && !Object.keys(dev.entities).length;
+
 export class PetBase extends HTMLElement {
   constructor() {
     super();
@@ -286,7 +289,7 @@ export class PetBase extends HTMLElement {
   }
 
   _status(dev) {
-    if (this._unavailable(dev)) return { cls: "idle", key: "unavailable", alerts: [] };
+    if (!isPicture(dev) && this._unavailable(dev)) return { cls: "idle", key: "unavailable", alerts: [] };
     if (dev.kind === "habitat") return this._habitatStatus(dev);
     const e = dev.entities;
     const alerts = [];
@@ -449,7 +452,7 @@ export class PetBase extends HTMLElement {
     }
     // A helper (input_datetime, input_button) never goes unavailable: the cage is offline when it has no other entity that answers.
     const others = Object.values(e).filter((id) => !/^input_(datetime|button)\./.test(id));
-    if ((e.temperature && i.temp === null) || !others.some((id) => known(this._s(id)))) alerts.push({ cls: "warn", key: "offline" });
+    if ((e.temperature && i.temp === null) || (!isPicture(dev) && !others.some((id) => known(this._s(id))))) alerts.push({ cls: "warn", key: "offline" });
     if (i.hum !== null) {
       if (i.hum > i.lim.hMax) alerts.push({ cls: "warn", key: "too_humid" });
       else if (i.hum < i.lim.hMin) alerts.push({ cls: "warn", key: "too_dry" });
@@ -561,7 +564,7 @@ export class PetBase extends HTMLElement {
 
   // Overall status of the shown devices: the header chip and icon.
   _overall(devices) {
-    const st = devices.map((d) => this._status(d));
+    const st = (devices.every(isPicture) ? devices : devices.filter((d) => !isPicture(d))).map((d) => this._status(d));
     if (st.some((s) => s.alerts.some((a) => a.cls === "crit"))) return { cls: "crit", key: "attention" };
     if (st.some((s) => s.alerts.length)) return { cls: "warn", key: "attention" };
     if (st.every((s) => s.key === "unavailable")) return { cls: "idle", key: "unavailable" };
@@ -592,12 +595,19 @@ export class PetBase extends HTMLElement {
     return this._config.illustration === false ? "" : BANNER_STYLE;
   }
 
+  // The devices with a section (a row on the mini card): `show_pet: false` leaves the pet in the header's picture only,
+  // where its alerts still show. A card of pets alone keeps them.
+  _listed(devices) {
+    const rest = this._config.show_pet === false ? devices.filter((d) => d.kind !== "habitat") : devices;
+    return rest.length ? rest : devices;
+  }
+
   // The header: the illustrated banner (title on the left, the devices in their corner on the right), or the
   // classic header with illustration: false.
   _header(devices) {
     const c = this._config;
     const all = this._overall(devices);
-    const sub = devices.map((d) => d.name).join(" · ");
+    const sub = this._listed(devices).map((d) => d.name).join(" · ");
     const icon = `<div class="logo ${this._iconCls(devices)}" title="${esc(PLATFORMS[devices[0].platform]?.name ?? "")}">${svgIcon(ICONS.paw)}${this._badge(devices)}</div>`;
     if (c.illustration === false)
       return `

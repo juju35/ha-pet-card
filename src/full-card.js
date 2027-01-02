@@ -618,7 +618,7 @@ export class PetCard extends PetBase {
     return `<style>${BASE_STYLE}${DIALOG_STYLE}${FULL_STYLE}${ART_STYLE}${this._bannerStyle()}${MOTION_STYLE}</style>
       <ha-card>
         ${this._header(devices)}
-        <div class="content">${devices.map((d) => body[d.kind](d)).join("")}</div>
+        <div class="content">${this._listed(devices).map((d) => body[d.kind](d)).join("")}</div>
       </ha-card>`;
   }
 }

@@ -180,7 +180,7 @@ test("status: °F sensors convert the default limits and the margins, not the us
       const l = L.habitatLimits(L.habitatOptions(o), unit);
       return plain([l.tMin, l.tMax]);
     };
-    const limits = { chinchilla: [10, 21], rabbit: [16, 22], ferret: [15, 24], guinea_pig: [18, 24] };
+    const limits = { cat: [15, 28], dog: [15, 28], chinchilla: [10, 21], rabbit: [16, 22], ferret: [15, 24], guinea_pig: [18, 24] };
     const birds = ["canary", "budgie", "zebra_finch", "lovebird", "cockatiel", "grey_parrot"];
     for (const animal of Object.keys(L.SMALL_PETS)) assert.deepEqual(of({ animal }), limits[animal] ?? (birds.includes(animal) ? [18, 27] : [18, 26]), animal);
     assert.deepEqual(of({ animal: "chinchilla" }, "°F"), [50, 69.8]);
@@ -612,7 +612,7 @@ test("illustration: asleep curled with a z, running in the wheel at night, the L
 
 test("animals: each has its own drawing, awake and asleep, with unique ids and only animated classes", () => {
   const animals = Object.keys(L.SMALL_PETS);
-  assert.equal(animals.length, 19);
+  assert.equal(animals.length, 21);
   const drawn = new Set();
   for (const o of [...animals.map((animal) => ({ animal })), { animal: "hamster", cage: "bars" }]) {
     for (const active of [true, false]) {
@@ -630,7 +630,7 @@ test("animals: each has its own drawing, awake and asleep, with unique ids and o
       for (const [, cls] of html.matchAll(/class="(hm-[\w -]+)"/g)) assert.ok(ART_STYLE.includes(`.art .${cls.split(" ")[0]}`) || cls === "hm-wheel", `${tag}: ${cls}`);
     }
   }
-  assert.equal(drawn.size, 40);
+  assert.equal(drawn.size, 44);
 });
 test("animals: a nocturnal one is awake at night, the others by day; an unknown one is a hamster", async () => {
   await at(NOW, () => {
@@ -751,8 +751,8 @@ test("editor: a section for the cage with its fields, translated, in both editor
     const ed = editor(Cls, {});
     const section = ed._form.schema.find((s) => s.name === "habitat");
     assert.equal(section.type, "expandable");
-    assert.equal(section.title, "Small pet's cage");
-    assert.equal(ed._form.computeLabel(section), "Small pet's cage");
+    assert.equal(section.title, "Pet");
+    assert.equal(ed._form.computeLabel(section), "Pet");
     const flat = section.schema.flatMap((f) => f.schema ?? [f]);
     assert.deepEqual(plain(flat.map((f) => f.name)), ["name", "animal", "cage", "temperature", "humidity", "battery_pct", "cleaned", "camera", "cleaning_days", "temp_min", "temp_max", "humidity_min", "humidity_max"]);
     const by = (n) => flat.find((f) => f.name === n).selector;
@@ -767,8 +767,8 @@ test("editor: a section for the cage with its fields, translated, in both editor
   }
   // Labelled in every language.
   const fr = editor(PetCardEditor, { language: "fr" });
-  assert.equal(fr._form.computeLabel({ name: "habitat" }), "Cage du petit animal");
-  assert.equal(fr._form.schema.find((s) => s.name === "habitat").title, "Cage du petit animal");
+  assert.equal(fr._form.computeLabel({ name: "habitat" }), "Animal");
+  assert.equal(fr._form.schema.find((s) => s.name === "habitat").title, "Animal");
 });
 
 test("editor: the form shows the first cage's name, entities and numbers", () => {
