@@ -1,13 +1,15 @@
 // ---------------------------------------------------------------------------
-// Small pets' cages: one enclosure and one animal per kind of pet, awake or asleep
+// Pets: one enclosure (a cushion for a cat or a dog) and one animal per kind of pet, awake or asleep
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 
 // The comfortable temperatures of a bird, in °C.
 const BIRD_TEMP = [18, 27];
 // The `animal` option of a cage, when it is awake (`night` for the nocturnal ones, by day for the others) and its
-// comfortable temperatures in °C (`temp`: those of a rodent, HABITAT_DEFAULTS, when left out).
+// comfortable temperatures in °C (`temp`: those of a rodent, HABITAT_DEFAULTS, when left out); `free`: no cage.
 export const SMALL_PETS = {
+  cat: { icon: ICONS.cat, temp: [15, 28], free: true },
+  dog: { icon: ICONS.paw, temp: [15, 28], free: true },
   hamster: { night: true },
   russian_hamster: { night: true },
   roborovski: { night: true },
@@ -787,7 +789,31 @@ ${eye(-30, -52, 4.3, sl)}<ellipse cx="-47.5" cy="-46" rx="2.5" ry="2" fill="#e08
     );
   };
 
+  // A cat and a dog live in the house: no cage, a round cushion on the floor.
+  const cushion = (c) =>
+    `<ellipse cx="40" cy="84" rx="37" ry="3.6" fill="#000" opacity=".14"/><path d="M4 76C4 70 20 67 40 67C60 67 76 70 76 76C76 83 62 86 40 86C18 86 4 83 4 76Z" fill="${c[1]}"/><ellipse cx="40" cy="74" rx="33" ry="6.6" fill="${c[0]}"/><path d="M9 79.5C18 84 62 84 71 79.5" fill="none" stroke="${c[2]}" stroke-width="1" stroke-linecap="round" stroke-dasharray="2.4 2.2"/>`;
+  const cat = (o) => {
+    const fur = furDef(["#f6b56b", "#e8954a", "#c87230"]);
+    const line = 'fill="none" stroke="#b9622a" stroke-width="1.7" stroke-linecap="round"';
+    const whiskers = (x, y) => `<path d="M${x - 7} ${y}l-8-1.4M${x - 7} ${y + 2}l-8 1.4M${x + 7} ${y}l8-1.4M${x + 7} ${y + 2}l8 1.4" stroke="#fff" stroke-width=".7" stroke-linecap="round" opacity=".9"/>`;
+    const ears = '<path d="M26 31L25.5 14.5L37 23Z" fill="url(#pa-hmfur)"/><path d="M28 27L27.8 18.6L34 23.4Z" fill="#f2a5a0"/><path d="M54 31L54.5 14.5L43 23Z" fill="url(#pa-hmfur)"/><path d="M52 27L52.2 18.6L46 23.4Z" fill="#f2a5a0"/>';
+    if (!o.active)
+      return `${fur}${cushion(["#8fb8de", "#5f8fbf", "#dcebf8"])}<g class="hm-breath"><path d="M17 74C14 58 27 47 44 47C61 47 70 58 67 71C65 78 54 79 42 79C30 79 19 79 17 74Z" fill="url(#pa-hmfur)"/><path d="M42 48.5l1 7M50 49l-.5 7M57.5 52.5l-2.5 6" ${line}/><path d="M66 66C69 78 52 81 38 79.5" fill="none" stroke="#d9823c" stroke-width="6.5" stroke-linecap="round"/><path d="M40 79.6l-4-.6" stroke="#fdf3e1" stroke-width="6.5" stroke-linecap="round"/><g transform="translate(-11 30) rotate(-5 40 36)">${ears}<path d="M24 36C24 27 31 22.5 40 22.5C49 22.5 56 27 56 36C56 44 49 48 40 48C31 48 24 44 24 36Z" fill="url(#pa-hmfur)"/><path d="M40 23.5v5M35.5 24.5l.8 4M44.5 24.5l-.8 4" ${line}/><ellipse cx="40" cy="42" rx="7.5" ry="4.8" fill="#fdf3e1"/><path d="M29.5 36.5q3.4 3 6.8 0M43.7 36.5q3.4 3 6.8 0" fill="none" stroke="#3a2417" stroke-width="1.5" stroke-linecap="round"/><path d="M38.4 38.8h3.2L40 40.6Z" fill="#e8757f"/>${whiskers(40, 41)}</g></g>${sleepZ(58, 36, 1.1)}`;
+    return `${fur}${cushion(["#8fb8de", "#5f8fbf", "#dcebf8"])}<g transform="translate(55 72)"><g class="hm-swing"><path d="M0 0C12 1 16-7 12.5-14C10.5-19 13-23 16-22" fill="none" stroke="#d9823c" stroke-width="5" stroke-linecap="round"/><path d="M13.4-21.4L16-22" stroke="#fdf3e1" stroke-width="5" stroke-linecap="round"/></g></g><path d="M24 75C21 58 29 43 40 43C51 43 59 58 56 75C52 78.5 28 78.5 24 75Z" fill="url(#pa-hmfur)"/><path d="M25.5 61l5 1M25 67l5 .4M54.5 61l-5 1M55 67l-5 .4" ${line}/><path d="M33 47C31 58 34 68 40 68C46 68 49 58 47 47Z" fill="#fdf3e1"/><path d="M33 60V75M47 60V75" stroke="#c87230" stroke-width="1" stroke-linecap="round" opacity=".55"/><ellipse cx="34.5" cy="76" rx="5.2" ry="3" fill="#fdf3e1"/><ellipse cx="45.5" cy="76" rx="5.2" ry="3" fill="#fdf3e1"/><g class="hm-look">${ears}<path d="M24 36C24 27 31 22.5 40 22.5C49 22.5 56 27 56 36C56 44 49 48 40 48C31 48 24 44 24 36Z" fill="url(#pa-hmfur)"/><path d="M40 23.5v5.5M35.5 24.5l.8 4.2M44.5 24.5l-.8 4.2M25 36.5l3.5.4M55 36.5l-3.5.4" ${line}/><ellipse cx="40" cy="42" rx="7.5" ry="4.8" fill="#fdf3e1"/><g class="hm-eye"><ellipse cx="33" cy="35" rx="3.3" ry="3.7" fill="#9ccb5a"/><ellipse cx="33" cy="35" rx="1.3" ry="3.2" fill="#24140c"/><circle cx="34" cy="33.6" r=".8" fill="#fff"/><ellipse cx="47" cy="35" rx="3.3" ry="3.7" fill="#9ccb5a"/><ellipse cx="47" cy="35" rx="1.3" ry="3.2" fill="#24140c"/><circle cx="48" cy="33.6" r=".8" fill="#fff"/></g><path d="M38.2 39h3.6L40 41Z" fill="#e8757f"/><path d="M40 41v1.4M40 42.4q-2 2.2-4 .6M40 42.4q2 2.2 4 .6" fill="none" stroke="#3a2417" stroke-width="1" stroke-linecap="round"/>${whiskers(40, 41)}</g>`;
+  };
+  const dog = (o) => {
+    const fur = furDef(["#d9a26a", "#bd8048", "#955c2e"]);
+    const ear = (s) => `<path d="M${40 + s * 13} 23C${40 + s * 21} 22 ${40 + s * 23} 33 ${40 + s * 20} 42C${40 + s * 18} 46 ${40 + s * 14} 44 ${40 + s * 13} 38Z" fill="#7a4a26"/>`;
+    const head = '<path d="M25 34C25 24 31 19.5 40 19.5C49 19.5 55 24 55 34C55 45 49 50 40 50C31 50 25 45 25 34Z" fill="url(#pa-hmfur)"/><path d="M40 20C37 25 37 30 34.5 35C31 39 32 49.5 40 49.5C48 49.5 49 39 45.5 35C43 30 43 25 40 20Z" fill="#fdf3e1"/>';
+    const nose = '<path d="M36.4 37.4C36.4 35.6 43.6 35.6 43.6 37.4C43.6 39.6 41.4 41 40 41C38.6 41 36.4 39.6 36.4 37.4Z" fill="#2b1a12"/><ellipse cx="38.8" cy="37.2" rx="1.1" ry=".6" fill="#fff" opacity=".7"/>';
+    if (!o.active)
+      return `${fur}${cushion(["#e6a7a0", "#c4716b", "#fbe6e3"])}<g class="hm-breath"><path d="M67 70C74 70 75 64 72 60" fill="none" stroke="#a96c38" stroke-width="5" stroke-linecap="round"/><path d="M20 74C20 58 34 50 48 50C62 50 71 59 70 71C69 78 58 79 45 79C33 79 21 79 20 74Z" fill="url(#pa-hmfur)"/><path d="M52 79C50 70 56 64 63 65C70 66 71 76 66 79Z" fill="#a96c38"/><ellipse cx="53" cy="78" rx="7" ry="3" fill="#fdf3e1"/><path d="M17 79.4h17" stroke="#fdf3e1" stroke-width="5.6" stroke-linecap="round"/><g transform="translate(-13 28)">${head}${ear(-1)}${ear(1)}<path d="M29 32q3 2.8 6 0M45 32q3 2.8 6 0" fill="none" stroke="#2b1a12" stroke-width="1.6" stroke-linecap="round"/>${nose}<path d="M40 41v2.4M40 43.4q-2.4 2.2-5 .4M40 43.4q2.4 2.2 5 .4" fill="none" stroke="#2b1a12" stroke-width="1.1" stroke-linecap="round"/></g></g>${sleepZ(56, 38, 1.1)}`;
+    return `${fur}${cushion(["#e6a7a0", "#c4716b", "#fbe6e3"])}<g transform="translate(56 69)"><g class="hm-swing"><path d="M0 0C8 0 13-6 13-14" fill="none" stroke="#a96c38" stroke-width="5.4" stroke-linecap="round"/><path d="M13-12.6V-14" stroke="#fdf3e1" stroke-width="5.4" stroke-linecap="round"/></g></g><path d="M23 75C20 58 28 44 40 44C52 44 60 58 57 75C52 78.5 28 78.5 23 75Z" fill="url(#pa-hmfur)"/><path d="M32 49C30 60 33 69 40 69C47 69 50 60 48 49Z" fill="#fdf3e1"/><path d="M33 61V75M47 61V75" stroke="#955c2e" stroke-width="1" stroke-linecap="round" opacity=".55"/><ellipse cx="34" cy="76" rx="5.8" ry="3.2" fill="#fdf3e1"/><ellipse cx="46" cy="76" rx="5.8" ry="3.2" fill="#fdf3e1"/><path d="M28.5 49.5C34 54 46 54 51.5 49.5" fill="none" stroke="#3f97c4" stroke-width="3.2" stroke-linecap="round"/><circle cx="40" cy="55.2" r="2.6" fill="#f5c542" stroke="#c9971f" stroke-width=".6"/><g class="hm-look">${head}${ear(-1)}${ear(1)}<g class="hm-eye"><circle cx="32.5" cy="32" r="2.9" fill="#2b1a12"/><circle cx="33.5" cy="31" r="1" fill="#fff"/><circle cx="47.5" cy="32" r="2.9" fill="#2b1a12"/><circle cx="48.5" cy="31" r="1" fill="#fff"/></g><path d="M37.6 44.6C37.4 50.6 42.6 50.6 42.4 44.6Z" fill="#ef7d8a"/>${nose}<path d="M40 41v2.4M40 43.4q-2.4 2.4-5.4.4M40 43.4q2.4 2.4 5.4.4" fill="none" stroke="#2b1a12" stroke-width="1.1" stroke-linecap="round"/></g>`;
+  };
+
   const SCENES = {
+    cat,
+    dog,
     hamster: (o) => (o.cage === "bars" ? barsCage(o) : terrarium(o)),
     russian_hamster: russian,
     roborovski: robo,

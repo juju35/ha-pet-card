@@ -4,6 +4,7 @@ import "./card-picker.js";
 import "./i18n/strings.js";
 import "./core.js";
 import "./small-pets.js";
+import "./schedule.js";
 import "./helpers.js";
 import "./illustrations.js";
 import "./styles.js";

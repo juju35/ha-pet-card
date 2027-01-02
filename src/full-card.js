@@ -5,6 +5,7 @@ import { ICONS } from "./core.js";
 import { batteryLevel, desiccantLevel, deviceIcon, esc, filterLevel, findDevices, fmtAgo, fmtDaysAgo, fmtNum, fmtPct, fmtTemp, fmtUnit, known, num, svgIcon } from "./helpers.js";
 import { BASE_STYLE, DIALOG_STYLE, MOTION_STYLE } from "./styles.js";
 import { PetBase } from "./base-card.js";
+import { MEAL_DAYS, clockOf } from "./schedule.js";
 import { STRINGS } from "./i18n/strings.js";
 
 // The illustrated header (illustration: false keeps the classic one).
@@ -111,6 +112,7 @@ export const ART_STYLE = `
 
 export const FULL_STYLE = `
   .content { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .banner + .content { padding-top: 10px; }
   .dev { display: flex; flex-direction: column; gap: 10px; }
   .dev + .dev { border-top: 1px solid var(--divider-color, rgba(127,127,127,.2)); padding-top: 12px; }
   .dev-head { display: flex; align-items: center; gap: 10px; }
@@ -146,6 +148,24 @@ export const FULL_STYLE = `
   .tile:has(.act) .tl { padding-right: 22px; }
   .tile .act { position: absolute; top: 6px; right: 6px; height: 24px; width: 24px; }
   .tile .act .icon { width: 14px; height: 14px; }
+  /* Feeding schedule: the day as a line (a dot per meal, filled up to now), then one tile per meal. */
+  .sched { display: flex; flex-direction: column; gap: 8px; }
+  .sched-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .sched-head .icon { color: var(--secondary-text-color); }
+  .sched-head .lbl { font-weight: 500; }
+  .sched-head .tot { flex: 1 1 0; min-width: 0; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sched-head .act { height: 24px; width: 24px; }
+  .sched-head .act .icon { width: 14px; height: 14px; color: inherit; }
+  .day { position: relative; height: 12px; margin: 0 6px; }
+  .day .bar { position: absolute; left: -6px; right: -6px; top: 3px; }
+  .day .pip { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; box-sizing: border-box; border-radius: 50%;
+              background: var(--card-background-color, #fff); border: 3px solid var(--secondary-text-color); }
+  .day .pip.done { background: var(--pc-accent); border-color: var(--pc-accent); }
+  .day .pip.next { border-color: var(--pc-accent); }
+  .tile.meal { border: 1px solid transparent; }
+  .tile.meal.next { border-color: color-mix(in srgb, var(--pc-accent) 60%, transparent); background: color-mix(in srgb, var(--pc-accent) 9%, transparent); }
+  .sched .tiles, .tiles.fill { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+  .sched.off .day, .sched.off .tiles { opacity: .55; }
   .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
   .cam { border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--secondary-background-color, rgba(127,127,127,.08)); }
   .cam img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -247,7 +267,7 @@ export class PetCard extends PetBase {
       ${this._devHead(dev, st, acts)}
       ${this._camera(dev)}
       ${this._hero(dev, st, rows)}
-      ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
+      ${tiles ? `<div class="tiles${dev.platform === "mqtt" ? " fill" : ""}">${tiles}</div>` : ""}
       ${extra}
     </div>`;
   }
@@ -267,7 +287,7 @@ export class PetCard extends PetBase {
     const controls = c.show_controls !== false;
     // A PetKit manual feed always reads "" or "0" (nothing picked): only an unavailable entity blocks it.
     const { spec: feedSpecOf, states: feedStates } = this._feedOf(dev);
-    const feedEntity = e.feed || e.feed_one || e.feed1 || e.feed2;
+    const feedEntity = e.start || e.feed || e.feed_one || e.feed1 || e.feed2;
     const feedable = feedSpecOf && feedStates.some((s) => s && s.state !== "unavailable");
     const acts = controls
       ? [
@@ -302,7 +322,8 @@ export class PetCard extends PetBase {
       const w = num(weight);
       const cls = w === null ? "idle" : pct !== null && pct <= 10 ? "warn" : "ok";
       rows.push(this._level(e.food_weight, ICONS.bowl, this._t("food"), pct, w === null ? "—" : this._amount(weight), pct === null ? `${cls} nobar` : cls, resetFood));
-    } else if (left !== null) rows.push(this._level(e.food_left, ICONS.bowl, this._t("food"), left, fmtPct(left, loc), left <= 10 ? "warn" : "ok", resetFood));
+    } else if (e.schedule) rows.push(...this._mealRows(dev));
+    else if (left !== null) rows.push(this._level(e.food_left, ICONS.bowl, this._t("food"), left, fmtPct(left, loc), left <= 10 ? "warn" : "ok", resetFood));
     else rows.push(this._foodRow(e.food, this._t("food"), resetFood));
     let tiles = "";
     if (c.show_stats !== false) {
@@ -322,6 +343,7 @@ export class PetCard extends PetBase {
       const bowlPct = num(this._s(e.bowl_pct));
       tiles = [
         ...dispensed,
+        ...this._portionTiles(dev),
         this._tile(e.times, this._t("meals"), num(times) === null ? "—" : fmtNum(num(times), loc), { sub: last ? `${this._t("last_meal")} ${last}` : "" }),
         this._tile(e.eaten, this._t("eaten"), this._grams(this._s(e.eaten))),
         e.bowl
@@ -335,7 +357,96 @@ export class PetCard extends PetBase {
         battery === null ? "" : this._tile(e.battery_pct, this._t("battery"), fmtPct(battery, loc), { cls: batteryLevel(battery) }),
       ].join("");
     }
-    return this._devBlock(dev, st, acts, rows, tiles);
+    return this._devBlock(dev, st, acts, rows, tiles, this._scheduleBlock(dev) + (controls ? this._feederToggles(dev) : ""));
+  }
+
+  // A feeder with a schedule: the portions given against those planned today, then the next meal.
+  _mealRows(dev) {
+    const e = dev.entities;
+    const plan = this._schedule(dev);
+    const loc = this._loc();
+    const given = num(this._s(e.portions));
+    const rows = [];
+    if (given !== null)
+      rows.push(this._level(e.portions, ICONS.bowl, this._t("today"), plan.planned ? (given / plan.planned) * 100 : null, plan.planned ? `${fmtNum(given, loc)} / ${fmtNum(plan.planned, loc)}` : this._portions(given), plan.planned ? "ok" : "ok nobar"));
+    const { next } = plan;
+    const off = this._s(e.feeder_mode)?.state === "manual";
+    const soon = next && !off ? `${next.in === 1 ? `${fmtDaysAgo(-1, loc)} ` : next.in > 1 ? `${this._mealDays(Object.keys(MEAL_DAYS).find((d) => MEAL_DAYS[d].length === 1 && MEAL_DAYS[d][0] === (clockOf(Date.now(), this._hass.config?.time_zone).day + next.in) % 7))} ` : ""}${this._mealTime(next.meal)}` : "—";
+    rows.push(this._level(e.schedule, ICONS.clock, this._t("next_meal"), off ? null : plan.progress, soon, next && !off ? "" : "idle"));
+    return rows;
+  }
+
+  // The last dispensing (when, how much, by what) and the weight of a portion.
+  _portionTiles(dev) {
+    const e = dev.entities;
+    const portions = this._s(e.portions);
+    if (!portions) return [];
+    const loc = this._loc();
+    const size = num(this._s(e.last_size));
+    const source = known(this._s(e.last_source));
+    const last = num(portions) ? fmtAgo(portions.last_changed, loc) : null;
+    const named = ["schedule", "manual", "remote"].includes(source) ? this._t(`source_${source}`) : source;
+    const edit =
+      this._config.show_controls !== false && e.portion_weight
+        ? `<button type="button" class="act round" data-action="portion_weight" data-entity="${esc(e.portion_weight)}" data-device="${esc(dev.id)}" title="${esc(this._t("portion_weight"))}" aria-label="${esc(this._t("portion_weight"))}">${svgIcon(ICONS.pencil)}</button>`
+        : "";
+    return [
+      this._tile(e.portions, this._t("last_meal"), last ?? "—", { sub: last ? [size === null ? "" : this._portions(size), named].filter(Boolean).join(" · ") : "" }),
+      this._tile(e.portion_weight, this._t("portion_weight"), this._grams(this._s(e.portion_weight)), { act: edit }),
+    ];
+  }
+
+  // The schedule: its portions a day, the day's line and its meals; a click on a meal changes it, + adds one.
+  _scheduleBlock(dev) {
+    const plan = this._schedule(dev);
+    if (!plan || this._config.show_schedule === false) return "";
+    const { meals } = plan;
+    const edit = plan.editable && this._config.show_controls !== false;
+    const off = this._s(dev.entities.feeder_mode)?.state === "manual";
+    const now = clockOf(Date.now(), this._hass.config?.time_zone).minute;
+    const at = (m) => m.hour * 60 + m.minute;
+    const label = esc(this._t("meal_add"));
+    const head = `<div class="sched-head">${svgIcon(ICONS.calendar)}<span class="lbl">${esc(this._t("schedule"))}</span>
+      <span class="tot">${esc(off ? this._t("schedule_off") : plan.planned ? this._t("planned_today", { v: this._portions(plan.planned) }) : "")}</span>
+      ${edit ? `<button type="button" class="act round" data-action="meal" data-device="${esc(dev.id)}" title="${label}" aria-label="${label}">${svgIcon(ICONS.plus)}</button>` : ""}</div>`;
+    if (!meals) return `<div class="sched">${head}<div class="muted">${esc(this._t("schedule_unreadable"))}</div></div>`;
+    if (!meals.length) return `<div class="sched">${head}<div class="muted">${esc(this._t("no_meals"))}</div></div>`;
+    const isNext = (m) => !off && plan.next?.meal === m;
+    const pips = plan.today.map((m) => `<span class="pip${at(m) <= now ? " done" : isNext(m) && plan.next.in === 0 ? " next" : ""}" style="left:${((at(m) / 1440) * 100).toFixed(1)}%"></span>`).join("");
+    const tiles = meals
+      .map((m, i) => {
+        const note = `${this._portions(m.size)} · ${this._mealDays(m.days)}`;
+        const body = `<span class="tv">${esc(this._mealTime(m))}</span><span class="ts">${esc(this._portions(m.size))}</span><span class="ts">${esc(this._mealDays(m.days))}</span>`;
+        const cls = `tile meal${isNext(m) ? " next" : ""}`;
+        return edit
+          ? `<div class="${cls} clickable" role="button" tabindex="0" data-key="meal-${i}" data-action="meal" data-index="${i}" data-device="${esc(dev.id)}" aria-label="${esc(`${this._t("meal_edit")} ${this._mealTime(m)} ${note}`)}">${body}</div>`
+          : `<div class="${cls}" data-key="meal-${i}">${body}</div>`;
+      })
+      .join("");
+    return `<div class="sched${off ? " off" : ""}">${head}
+      <div class="day" aria-hidden="true"><div class="bar"><div style="width:${((now / 1440) * 100).toFixed(1)}%"></div></div>${pips}</div>
+      <div class="tiles">${tiles}</div></div>`;
+  }
+
+  // The feeder's settings: schedule or manual mode, LED off at night, child lock.
+  _feederToggles(dev) {
+    const e = dev.entities;
+    const mode = this._s(e.feeder_mode);
+    const buttons = (mode?.attributes?.options || []).map(
+      (o) =>
+        `<button type="button" class="act" data-action="mode" data-entity="${esc(e.feeder_mode)}" data-device="${esc(dev.id)}" data-option="${esc(o)}" aria-pressed="${mode.state === o}"${mode.state === "unavailable" ? ' aria-disabled="true"' : ""}>${svgIcon(o === "schedule" ? ICONS.calendar : ICONS.feed)}${esc(this._mode(o))}</button>`
+    );
+    for (const [role, icon] of [
+      ["led_night", ICONS.moon],
+      ["child_lock", ICONS.lock],
+    ]) {
+      const s = this._s(e[role]);
+      if (s)
+        buttons.push(
+          `<button type="button" class="act" data-action="toggle" data-entity="${esc(e[role])}" data-device="${esc(dev.id)}" aria-pressed="${["on", "locked"].includes(s.state)}"${known(s) ? "" : ' aria-disabled="true"'}>${svgIcon(icon)}${esc(this._t(role))}</button>`
+        );
+    }
+    return buttons.length ? `<div class="toggles">${buttons.join("")}</div>` : "";
   }
 
   // A fountain mode in the card's language: "normal" / "smart" (RobertD502), "Normal" / "Smart" (Jezza34000's
@@ -507,7 +618,7 @@ export class PetCard extends PetBase {
     return `<style>${BASE_STYLE}${DIALOG_STYLE}${FULL_STYLE}${ART_STYLE}${this._bannerStyle()}${MOTION_STYLE}</style>
       <ha-card>
         ${this._header(devices)}
-        <div class="content">${devices.map((d) => body[d.kind](d)).join("")}</div>
+        <div class="content">${this._listed(devices).map((d) => body[d.kind](d)).join("")}</div>
       </ha-card>`;
   }
 }

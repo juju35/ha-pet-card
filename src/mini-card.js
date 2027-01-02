@@ -9,6 +9,7 @@ import { ART_STYLE, PetCard } from "./full-card.js";
 
 export const MINI_STYLE = `
   .content { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .banner + .content { padding-top: 10px; }
   .row { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(24px, 72px) minmax(52px, auto); align-items: center; gap: 8px; font-size: 13px; }
   .row .icon { color: var(--c, var(--secondary-text-color)); }
   .row .lbl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -98,7 +99,14 @@ export class PetMiniCard extends PetCard {
       const foods = [e.food, e.food1, e.food2].filter((x) => this._s(x));
       id = left !== null ? e.food_left : foods[0];
       const weight = this._hasHoppers(dev) ? null : this._s(e.food_weight);
-      if (weight && num(weight) !== null) {
+      if (e.schedule) {
+        // No food level: the next meal.
+        const plan = this._schedule(dev);
+        const off = this._s(e.feeder_mode)?.state === "manual";
+        id = e.schedule;
+        pct = off ? null : plan.progress;
+        value = off ? this._t("mode_manual") : plan.next ? this._mealTime(plan.next.meal) : "—";
+      } else if (weight && num(weight) !== null) {
         // The food left by its weight (#29): its share of the tank's capacity, else the weight alone.
         id = e.food_weight;
         pct = this._foodPct(dev);
@@ -189,7 +197,7 @@ export class PetMiniCard extends PetCard {
     return `<style>${BASE_STYLE}${DIALOG_STYLE}${MINI_STYLE}${ART_STYLE}${this._bannerStyle()}${MOTION_STYLE}</style>
       <ha-card>
         ${this._header(devices)}
-        <div class="content">${devices.map((d) => this._row(d)).join("")}${foot}</div>
+        <div class="content">${this._listed(devices).map((d) => this._row(d)).join("")}${foot}</div>
       </ha-card>`;
   }
 }

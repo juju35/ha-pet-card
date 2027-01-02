@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0 - 2027-01-02
+
+### Features
+- **Aqara Smart Pet Feeder C1** (ZNCWWSQ01LM), through Zigbee2MQTT and the MQTT integration: discovered and drawn as itself, with the portions and the weight dispensed today, the last meal and what started it, errors, the portion weight, the schedule / manual mode, the LED off at night, the child lock and **Feed** (a number of portions).
+- **Feeding schedule** (Aqara C1): the meals of the day on a timeline and the next one, on the mini card too; a meal is added, changed or deleted from the card. New `show_schedule` option, also in the visual editor.
+- **A cat and a dog** among the animals set by hand (`animal: cat`, `animal: dog`), on a cushion, awake by day and asleep at night. They need no sensor.
+- New `show_pet` option (both cards, also in the visual editor): `false` hides the section of the pets set by hand and leaves them in the header's picture.
+- A pet set by hand with neither a name nor an entity name takes its animal's, in the card's language, instead of `habitat`.
+
+### Fixes
+- A little more room between the illustrated header and the first device.
+
 ## 1.8.0 - 2027-01-01
 
 ### Features

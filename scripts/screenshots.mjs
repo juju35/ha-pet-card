@@ -56,6 +56,7 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 const openCard = async (browser, s) => {
   const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1000, height: 2400 } });
   page.on("pageerror", (err) => console.error(`${s.file}: ${err.message}`));
+  if (s.now) await page.clock.setFixedTime(s.now);
   await page.setContent(page_html(s.theme, s.width));
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
@@ -72,7 +73,7 @@ const openCard = async (browser, s) => {
       for (const sel of clicks || [])
         el.shadowRoot.querySelector(sel)?.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
     },
-    { type: s.type, config: s.config, states, entities, devices, overrides: s.states ?? null, clicks: s.clicks ?? [], dark: s.theme === "dark" }
+    { type: s.type, config: s.config, states, entities, devices, ...s.registry, overrides: s.states ?? null, clicks: s.clicks ?? [], dark: s.theme === "dark" }
   );
   return page;
 };
