@@ -1,10 +1,12 @@
 // The README captures rendered by scripts/screenshots.mjs: one entry per PNG (`shots`) and per GIF (`gifs`).
 // Kept apart from the renderer so the tests can check them without a browser.
-// `states` overrides mock states of the scene; `clicks` are clicked once the card is mounted.
+// `states` overrides mock states of the scene; `clicks` are clicked once the card is mounted; `registry` replaces the
+// mock registries and states; `now` stops the clock at that time.
 
-import { HABITAT } from "./mock-states.mjs";
+import { AQARA, AQARA_NOW, HABITAT } from "./mock-states.mjs";
 
 const pair = ["solo", "fountain"];
+const DOG = { kind: "habitat", name: "Dog", animal: "dog" };
 const alerts = {
   "binary_sensor.distributeur_cuisine_niveau": { state: "on" },
   "sensor.distributeur_cuisine_deshydratant": { state: "0" },
@@ -22,6 +24,8 @@ const lightShots = [
   { file: "card-feed-gemini", type: "pet-card", theme: "light", width: 460, config: { devices: ["gemini"] }, clicks: ['[data-action="feed"]'] },
   { file: "card-litter", type: "pet-card", theme: "light", width: 460, config: { devices: ["t4", "litter"] } },
   { file: "card-litter-robot", type: "pet-card", theme: "light", width: 460, config: { devices: ["lr4", "lr3"] } },
+  // An Aqara C1 (Zigbee2MQTT) and the dog it feeds, in the header only. Its own registry: the other scenes do not show it.
+  { file: "card-aqara", type: "pet-card", theme: "light", width: 460, config: { devices: ["aqara", DOG], show_pet: false }, registry: AQARA, now: AQARA_NOW },
   // A small pet's cage declared by hand (no integration): the hamster sleeps by day, the camera picture above it.
   { file: "card-habitat", type: "pet-card", theme: "light", width: 460, config: { devices: [HABITAT] } },
   { file: "mini-card", type: "pet-mini-card", theme: "light", width: 380, config: {} },
@@ -68,6 +72,10 @@ const BIRDS = [
   ["Lovebirds", "lovebird"],
   ["Cockatiel", "cockatiel"],
   ["Grey parrot", "grey_parrot"],
+];
+const HOUSE = [
+  ["Cat", "cat"],
+  ["Dog", "dog"],
 ];
 export const shots = withDarkTwins(lightShots);
 
@@ -277,7 +285,9 @@ const lightGifs = [
   cages("card-habitat-night", NOCTURNAL, NIGHT),
   cages("card-habitat-day", DIURNAL),
   cages("card-habitat-birds", BIRDS),
+  cages("card-habitat-house", HOUSE),
   cages("card-habitat-asleep-night", [...HAMSTERS, ...NOCTURNAL]),
   cages("card-habitat-asleep-day", [...DIURNAL, ...BIRDS], NIGHT),
+  cages("card-habitat-asleep-house", HOUSE, NIGHT),
 ];
 export const gifs = withDarkTwins(lightGifs);

@@ -176,6 +176,32 @@ Object.assign(states, lr.states);
 Object.assign(entities, lr.entities);
 Object.assign(devices, lr.devices);
 
+// An Aqara C1 feeder through Zigbee2MQTT (`mqtt` platform, no translation key: the roles are read from the entity ids).
+// Kept out of the shared registry, as only its own scene shows it. That scene is rendered at AQARA_NOW: what the card
+// draws of a schedule follows the clock.
+export const AQARA_NOW = Date.UTC(2026, 0, 15, 15, 10);
+const z2m = mockRegistry("mqtt");
+Object.assign(z2m.device("aqara", "Kibble feeder", "Smart pet feeder C1"), { manufacturer: "Aqara", model_id: "ZNCWWSQ01LM" });
+z2m.entity("binary_sensor.kibble_feeder_error", "aqara", null, "off", { device_class: "problem" });
+z2m.entity("number.kibble_feeder_portion_weight", "aqara", null, "8", { min: 1, max: 20, step: 1, unit_of_measurement: "g" });
+z2m.entity("number.kibble_feeder_serving_size", "aqara", null, "1", { min: 1, max: 10, step: 1 });
+z2m.entity("select.kibble_feeder_feed", "aqara", null, "unknown", { options: ["", "START"] });
+z2m.entity("select.kibble_feeder_mode", "aqara", null, "schedule", { options: ["schedule", "manual"] });
+z2m.entity("sensor.kibble_feeder_feeding_size", "aqara", null, "1");
+z2m.entity("sensor.kibble_feeder_feeding_source", "aqara", null, "schedule");
+z2m.entity("sensor.kibble_feeder_portions_per_day", "aqara", null, "2");
+z2m.entity("sensor.kibble_feeder_weight_per_day", "aqara", null, "16", { unit_of_measurement: "g" });
+z2m.entity(
+  "sensor.kibble_feeder_schedule",
+  "aqara",
+  null,
+  `[${[[8, 1], [13, 1], [19, 2]].map(([hour, size]) => `{'days': 'everyday', 'hour': ${hour}, 'minute': 0, 'size': ${size}}`).join(", ")}]`
+);
+z2m.entity("switch.kibble_feeder_led_indicator", "aqara", null, "on");
+z2m.entity("switch.kibble_feeder_child_lock", "aqara", null, "off");
+for (const s of Object.values(z2m.states)) s.last_changed = s.last_updated = new Date(AQARA_NOW - 7800e3).toISOString();
+export const AQARA = { states: z2m.states, entities: z2m.entities, devices: z2m.devices };
+
 // A small pet's cage (kind `habitat`): no integration, it is declared in `devices` (HABITAT). Its sensors are states
 // only, with no registry entry. The cleaning date is five days back whatever the day, and the sun is up, so the
 // hamster sleeps (a scene sets `sun.sun` to below_horizon to wake it).

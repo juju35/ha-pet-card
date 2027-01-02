@@ -21,7 +21,7 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petlibro.png" alt="PETLIBRO" width="64">
 </p>
 
-Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot, PETLIBRO): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does. A small pet's cage (a hamster's, say) can be added by hand, with no integration.
+Lovelace cards for Home Assistant to keep an eye on smart pet devices (PetKit, Litter-Robot, PETLIBRO, Aqara): food and water levels, filter and desiccant, the litter box's litter and waste bin, today's meals and visits, and a manual feed in two taps. Each device is drawn and animated by what it does. A small pet's cage (a hamster's, say), a cat or a dog can be added by hand, with no integration.
 
 Supported integrations:
 
@@ -29,6 +29,7 @@ Supported integrations:
 - [Petkit](https://github.com/Jezza34000/homeassistant_petkit) (Jezza34000) — PetKit feeders, including the YumShare dual-hopper feeder with camera (D4SH), Eversweet water fountains, including the Eversweet Max Cordless (CTW3), and litter boxes (Pura X, Pura MAX, Pura MAX 2, Purobot).
 - [Litter-Robot](https://www.home-assistant.io/integrations/litterrobot/) (Home Assistant core) — Whisker's Litter-Robot 3 Connect, 4 and 5 litter boxes.
 - [PETLIBRO](https://github.com/jjjonesjr33/petlibro) (jjjonesjr33) — PETLIBRO feeders (Granary, Space, Air, One RFID, Granary Vision), Dockstream fountains and the Luma litter box, drawn as the PetKit ones.
+- [MQTT](https://www.home-assistant.io/integrations/mqtt/) (Home Assistant core), through [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/ZNCWWSQ01LM.html) — the Aqara Smart Pet Feeder C1 (ZNCWWSQ01LM), with its feeding schedule.
 
 Entities are **discovered automatically**, you don't have to pick them one by one, and it works whatever your Home Assistant language.
 
@@ -50,9 +51,10 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - Feeders: food level (or each hopper of a dual-hopper feeder), status, errors, food dispensed today against the planned amount, meals today and the time of the last one, amount eaten and food left in the bowl when the feeder reports them, desiccant days left, battery level while on batteries
 - Feeder camera (YumShare feeders): the latest picture, a click opens the live stream
 - **Manual feed** in an in-card popup: the feeder's fixed amounts (Solo, Mini Pro, single-hopper feeders), a gram stepper (Infinity, Fresh Element) or one portion stepper per hopper (Gemini, YumShare dual-hopper)
+- **Feeding schedule** (Aqara C1): the meals of the day on a timeline, the next one, and each meal added, changed or deleted from the card
 - Water fountains: water level, filter left, mode (normal / smart), pump, water purified and energy used today, battery, power, light and do not disturb switches
 - Litter boxes: litter level, waste bin, what the box does (cleaning, a cat inside, paused, maintenance), uses today and the last one, the last cat, litter weight, deodorizer days left; **Clean** and deodorize buttons. Litter-Robot: waste drawer and litter level (%), cat weight, cycles, a fault or a cat detected from its status code, **Clean** (a clean cycle)
-- **Small pet's cage** (a hamster, a gerbil…, [declared by hand](#small-pets-cage), no integration): temperature and humidity against limits you can set, the days left until the next cleaning (from a date helper, a button or a sensor) with a **Cleaned** button, the sensor's battery and a camera; 19 animals are drawn in their own cage (hamsters, gerbils, mice, a rat, a guinea pig, a degu, a chinchilla, a rabbit, a ferret, birds…), awake by day or at night as in real life
+- **Small pet's cage** (a hamster, a gerbil…, [declared by hand](#small-pets-cage), no integration): temperature and humidity against limits you can set, the days left until the next cleaning (from a date helper, a button or a sensor) with a **Cleaned** button, the sensor's battery and a camera; 19 animals are drawn in their own cage, a cat and a dog on a cushion (hamsters, gerbils, mice, a rat, a guinea pig, a degu, a chinchilla, a rabbit, a ferret, birds…), awake by day or at night as in real life
 - Filter and desiccant reset buttons, with a confirmation, once you have replaced them
 - Status chip per device and for the whole card: *Food low*, *Low water*, *Replace filter*, *Replace desiccant*, *Waste bin full*, *Waste bin almost full*, *Litter low*, *Replace deodorizer*, *Battery low*, *Offline*, the device's own error message
 - Click any value to open its Home Assistant history (more-info dialog)
@@ -70,6 +72,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 
 | <img src="https://brands.home-assistant.io/litterrobot/icon.png" alt="" width="16"> [Litter-Robot](https://www.home-assistant.io/integrations/litterrobot/) (Home Assistant core) | Litter-Robot 3 Connect, 4 and 5: status code (cycle, cat detected, paused, off, faults, drawer full), waste drawer (%), litter level (%, LR4 / LR5), cat weight, cycles, night light, clean cycle. Details in [Litter-Robot](#litter-robot) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/images/petlibro.png" alt="" width="16"> [PETLIBRO](https://github.com/jjjonesjr33/petlibro) by jjjonesjr33 (Marketplace) | Feeders (Granary, Space, Air, One RFID, Granary Vision): food low (or each hopper), dispensed and meals today, desiccant days with reset, battery, camera, **Feed** (the amount set on the feeder). Fountains (Dockstream, Dockstream 2): filter days, battery. Litter box (Luma): what it does, waste bin, error, **Clean**. Drawn with the PetKit pictures |
+| [MQTT](https://www.home-assistant.io/integrations/mqtt/) (Home Assistant core), through [Zigbee2MQTT](https://www.zigbee2mqtt.io/devices/ZNCWWSQ01LM.html) | Aqara Smart Pet Feeder C1: portions and weight dispensed today, last meal and what started it, feeding schedule (shown and edited), schedule / manual mode, error, portion weight, LED off at night, child lock, manual feed. Details in [Aqara](#aqara) |
 
 Any other feeder, fountain or litter box (Tuya, Xiaomi, ESPHome…) can be shown from its entities: see [Devices set by hand](#devices-set-by-hand).
 
@@ -171,6 +174,8 @@ language: fr
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle (the devices' names) under the title |
 | `show_stats` | both | `true` | Today's figures: dispensed, meals, eaten, in the bowl, desiccant; purified water and energy for the fountains; uses, last cat, litter weight and deodorizer for the litter boxes |
+| `show_schedule` | both | `true` | The feeding schedule of a feeder that has one (Aqara C1) |
+| `show_pet` | both | `true` | The section (the row on the mini card) of the [pets set by hand](#small-pets-cage); `false` leaves them in the header's picture, where their alerts still show. A card of pets alone keeps them |
 | `show_controls` | both | `true` | Buttons: feed, call pet, power, mode, light, do not disturb, filter and desiccant resets, clean and deodorize, and the cage's Cleaned |
 | `show_camera` | both | `true` | The camera's latest picture (YumShare feeders and camera litter boxes, Jezza34000's integration); a click opens the live stream |
 | `show_illustration` | both | `true` | The animated illustration of each device, next to its levels |
@@ -272,6 +277,37 @@ The **Feed** button opens a popup at the top of the card with the amounts the fe
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed.png" alt="feed popup" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-dark.png" alt="feed popup dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-gemini.png" alt="feed popup, two hoppers" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-feed-gemini-dark.png" alt="feed popup, two hoppers dark" width="400"> |
 
+## Aqara
+
+The Aqara Smart Pet Feeder C1 (ZNCWWSQ01LM) is read through Zigbee2MQTT and the MQTT integration (`platform: mqtt`). Its entities have no translation key: the card finds the feeder from its manufacturer and model, and each role from the end of the entity id (`sensor.<device>_schedule`), so keep the ids Zigbee2MQTT gives, in English, or name the roles by hand (see [Devices set by hand](#devices-set-by-hand)).
+
+| Card | Entity |
+|---|---|
+| Today | `sensor.*_portions_per_day`, against the portions planned today by the schedule |
+| Dispensed today | `sensor.*_weight_per_day` |
+| Last meal | `sensor.*_feeding_size` and `sensor.*_feeding_source` (schedule, button or remote); its time is when the portions of the day last changed |
+| Schedule, Next meal | `sensor.*_schedule` |
+| Schedule / Manual | `select.*_mode` |
+| Portion weight | `number.*_portion_weight` |
+| Feed | `number.*_serving_size` (only when the amount changes), then `select.*_feed` set to `START` |
+| LED off at night, Child lock | `switch.*_led_indicator`, `switch.*_child_lock` (or a `lock`) |
+| Status chip | `binary_sensor.*_error` |
+
+**Changing the schedule** publishes the whole list to `zigbee2mqtt/<device name>/set` (`mqtt.publish`). The name is the device's one in the MQTT integration; with another base topic or name, set `topic` on the device (YAML only):
+
+```yaml
+type: custom:pet-card
+devices:
+  - device: Kibble feeder
+    topic: zigbee2mqtt/kibble_feeder
+```
+
+Home Assistant keeps at most 255 characters of a sensor's state, about four meals: the card refuses a longer schedule, and never writes over one it cannot read. In manual mode, the meals of the schedule are not served.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-aqara.png" alt="Aqara C1 feeder" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-aqara-dark.png" alt="Aqara C1 feeder dark" width="400"> |
+
 ## Small pet's cage
 
 A cage for a small pet (a hamster, a gerbil…) has no integration: you declare it as an item of `devices` with `kind: habitat` (YAML; the visual editor has a section for the first one). `animal` picks [the pet that is drawn](#the-animals), in its own cage: a nocturnal one (a hamster) sleeps by day and is awake at night, the others the other way round. The night follows `sun.sun` when you have it (below the horizon), else the hour in Home Assistant's time zone (from 8 pm to 6 am).
@@ -300,7 +336,7 @@ All of it but `kind` is optional; each row, tile and alert only exists for the e
 
 | Option | Default | Description |
 |---|---|---|
-| `name` | | Name of the cage (else the first entity's name, or `habitat`) |
+| `name` | | Name of the cage (else the first entity's name, or the animal's) |
 | `animal` | `hamster` | The pet drawn in the cage, see [The animals](#the-animals) |
 | `cage` | `terrarium` | The hamster's cage: `terrarium` (glass) or `bars` (a barred cage on a tray); every other animal has its own |
 | `entities.temperature` | | Temperature sensor (°C or °F) |
@@ -334,6 +370,7 @@ The days since the last cleaning are calendar days in Home Assistant's time zone
 
 | `animal` | Awake | Temperatures | Cage |
 |---|---|---|---|
+| `cat`, `dog` | By day | 15–28 °C | None: a cushion on the floor |
 | `hamster` | At night | 18–26 °C | Glass terrarium, or a barred cage (`cage: bars`), with a wheel |
 | `russian_hamster`, `roborovski` | At night | 18–26 °C | Each its own, with a wheel |
 | `duprasi` (fat-tailed gerbil), `mouse`, `spiny_mouse`, `rat` | At night | 18–26 °C | Each its own |
@@ -345,6 +382,17 @@ The days since the last cleaning are calendar days in Home Assistant's time zone
 | `canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_parrot` | By day | 18–27 °C | Bird cages |
 
 The temperatures are the default `temp_min` and `temp_max`, taken from general veterinary references: your pet's age, health or breed may call for others, ask your veterinarian.
+
+A cat or a dog needs no entity: it is then only drawn, and never *Offline*. With `show_pet: false`, it stays next to the feeder in the header:
+
+```yaml
+type: custom:pet-card
+devices:
+  - Kitchen feeder
+  - kind: habitat
+    animal: dog
+show_pet: false
+```
 
 The visual editor lists them by name, and shows the choice of the cage for the hamster only.
 
@@ -482,6 +530,12 @@ The birds (`canary`, `budgie`, `zebra_finch`, `lovebird`, `cockatiel`, `grey_par
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-birds.gif" alt="birds animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-birds-dark.gif" alt="birds animation dark" width="400"> |
 
+A cat and a dog, awake by day:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-house.gif" alt="cat and dog animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-house-dark.gif" alt="cat and dog animation dark" width="400"> |
+
 The same ones asleep, the nocturnal ones by day and the others at night:
 
 | Light | Dark |
@@ -491,6 +545,10 @@ The same ones asleep, the nocturnal ones by day and the others at night:
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-day.gif" alt="diurnal animals asleep animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-day-dark.gif" alt="diurnal animals asleep animation dark" width="400"> |
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-house.gif" alt="cat and dog asleep animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-pet-card/main/screenshots/card-habitat-asleep-house-dark.gif" alt="cat and dog asleep animation dark" width="400"> |
 
 The feed popup: an amount is picked, then the popup is cancelled.
 
