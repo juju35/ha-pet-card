@@ -7,6 +7,7 @@ import { FEED_ANIM_MS, PETKIT_LOGO, art, bannerSvg, hasCamera, isDual, isNight }
 import { SMALL_PETS, petOf } from "./small-pets.js";
 import { BASE_STYLE, CONFIRM_GUARD_MS, MOTION_STYLE, inDialog } from "./styles.js";
 import { BANNER_STYLE } from "./full-card.js";
+import { MEAL_DAYS, MEAL_MAX_PORTIONS, clockOf, mealPlan, mealsFit, mealsOf, sortMeals } from "./schedule.js";
 
 // "A click elsewhere" is caught on the pointer, not only on the click event: on iOS (Safari and the companion app)
 // a tap on something that is not clickable (the background, an empty spot, a card with no action) sends no click to
@@ -73,11 +74,20 @@ export class PetBase extends HTMLElement {
         ev.target.click();
       }
     });
+    // The time picked in the meal popup.
+    this.shadowRoot.addEventListener("change", (ev) => {
+      const m = this._dialog?.meal;
+      const at = /^(\d{2}):(\d{2})/.exec(ev.target?.value ?? "");
+      if (!m || ev.target.dataset?.field !== "time" || !at) return;
+      m.hour = Number(at[1]);
+      m.minute = Number(at[2]);
+      this._update();
+    });
     // Escape closes the popup (as Cancel); Tab stays on the popup's buttons while it is open.
     this._onKey = (ev) => {
       if (!this._dialog) return;
       if (ev.key === "Tab") {
-        const btns = [...(this.shadowRoot.querySelectorAll?.(".modal button") || [])];
+        const btns = [...(this.shadowRoot.querySelectorAll?.(".modal button, .modal input") || [])];
         if (!btns.length) return;
         ev.preventDefault();
         const i = btns.indexOf(this.shadowRoot.activeElement);
@@ -287,6 +297,7 @@ export class PetBase extends HTMLElement {
       const status = known(this._s(e.status));
       const err = known(this._s(e.error));
       const power = known(this._s(e.power_type));
+      if (this._s(e.problem)?.state === "on") alerts.push({ cls: "crit", key: "error" });
       if (status === "offline") alerts.push({ cls: "crit", key: "offline" });
       if (err && err.toLowerCase().replace(/\s+/g, "_") !== "no_error") alerts.push({ cls: "crit", key: "error", title: err });
       const left = this._foodPct(dev) ?? num(this._s(e.food_left));
@@ -456,7 +467,7 @@ export class PetBase extends HTMLElement {
     this._counts ??= new Map();
     this._feedUntil ??= new Map();
     const now = Date.now();
-    const values = ["times", "dispensed", "dispensed1", "dispensed2"].map((r) => num(this._s(e[r]))).filter((v) => v !== null);
+    const values = ["times", "portions", "dispensed", "dispensed1", "dispensed2"].map((r) => num(this._s(e[r]))).filter((v) => v !== null);
     if (values.length) {
       const total = values.reduce((a, b) => a + b, 0);
       const prev = this._counts.get(dev.id);
@@ -517,6 +528,7 @@ export class PetBase extends HTMLElement {
       }
       const bowl = num(this._s(e.bowl)) ?? num(this._s(e.bowl_pct));
       const feeding = live && this._feeding(dev);
+      if (dev.platform === "mqtt") return { kind: "aqara", o: {}, cls: feeding && led !== "crit" ? "feeding busy" : led };
       const o = { dual, camera: hasCamera(dev), levels: hoppers.map((h) => h[0]), lows: hoppers.map((h) => h[1]), bowl: bowl === null || bowl > 0 };
       return { kind: "feeder", o, cls: feeding && led !== "crit" ? "feeding busy" : led };
     }
@@ -666,7 +678,12 @@ export class PetBase extends HTMLElement {
           from
         );
       case "toggle":
+        if (entity.startsWith("lock.")) return this._call("lock", this._s(entity)?.state === "locked" ? "unlock" : "lock", { entity_id: entity });
         return this._call("switch", "toggle", { entity_id: entity });
+      case "portion_weight":
+        return this._openPortionWeight(dev, from);
+      case "meal":
+        return this._openMeal(dev, el.dataset.index === undefined ? null : Number(el.dataset.index), from);
       case "press":
         return this._press(entity);
       case "start":
@@ -699,6 +716,11 @@ export class PetBase extends HTMLElement {
       run();
     } else if (action === "confirm_cancel" || (action === "confirm_backdrop" && path[0] === el)) {
       this._closeDialog();
+    } else if (action === "meal_delete") {
+      this._dialog.remove();
+    } else if (this._dialog?.meal && action === "meal_days") {
+      this._dialog.meal.days = el.dataset.option;
+      this._update();
     } else if (f && action === "feed_pick") {
       f.option = el.dataset.option;
       this._update();
@@ -707,6 +729,7 @@ export class PetBase extends HTMLElement {
       const d = Number(el.dataset.delta);
       const { min, max } = f.spec;
       f.values[i] = Math.min(max, Math.max(min, Math.round((f.values[i] + d) * 1000) / 1000));
+      if (this._dialog.meal) this._dialog.meal.size = f.values[0];
       this._update();
     }
   }
@@ -715,6 +738,8 @@ export class PetBase extends HTMLElement {
   // or Jezza34000's text of amounts (one hopper) or one text per hopper.
   _feedOf(dev) {
     const e = dev?.entities || {};
+    // Aqara C1: a number holds the portions of a manual feed, a select starts it.
+    if (e.start) return { spec: { domain: "start", min: 1, max: MEAL_MAX_PORTIONS }, states: [this._s(e.start)] };
     if (e.feed1 || e.feed2) return { spec: feedDualSpec(this._s(e.feed1), this._s(e.feed2)), states: [this._s(e.feed1), this._s(e.feed2)] };
     if (e.feed) return { spec: feedSpec(this._s(e.feed)), states: [this._s(e.feed)] };
     if (e.feed_one) return { spec: feedListSpec(this._s(e.feed_one)), states: [this._s(e.feed_one)] };
@@ -735,6 +760,7 @@ export class PetBase extends HTMLElement {
     if (spec.domain === "select") feed.option = spec.options[0];
     else if (spec.domain === "number") feed.values = [feedDefault(spec.min, spec.max, spec.step)];
     else if (spec.domain === "list") feed.values = [listDefault(spec)];
+    else if (spec.domain === "start") feed.values = [num(this._s(dev.entities.serving)) ?? 1];
     else feed.values = spec.entities && !spec.entities[0] ? [0, 1] : [1, 0];
     this._openDialog(
       {
@@ -743,6 +769,7 @@ export class PetBase extends HTMLElement {
         ok: this._t("feed"),
         run: () => {
           this._feedStarted(dev.id);
+          if (spec.domain === "start") return this._startFeed(dev, feed.values[0]);
           if (spec.domain === "select") return this._call("select", "select_option", { entity_id: feed.entity, option: feed.option });
           if (spec.domain === "number") return this._call(spec.service || "number", "set_value", { entity_id: feed.entity, value: feed.values[0] });
           if (spec.domain === "list") return this._call("text", "set_value", { entity_id: spec.entity, value: String(spec.values[feed.values[0]]) });
@@ -756,6 +783,104 @@ export class PetBase extends HTMLElement {
       },
       from
     );
+  }
+
+  // Aqara C1: the portions first (only when they change), then the feed, once the feeder has them. A failed call stops there:
+  // the feeder would dispense its former amount.
+  async _startFeed(dev, portions) {
+    const e = dev.entities;
+    try {
+      if (e.serving && num(this._s(e.serving)) !== portions) await this._hass.callService("number", "set_value", { entity_id: e.serving, value: portions });
+      await this._hass.callService("select", "select_option", { entity_id: e.start, option: "START" });
+    } catch (err) {
+      console.error("pet-card: feed failed", err);
+    }
+  }
+
+  // ---- Feeding schedule ---------------------------------------------------
+
+  // The feeder's meals and where the day stands: { meals, editable, ...mealPlan }; null without a schedule sensor. Meals
+  // that cannot be read are never written over.
+  _schedule(dev) {
+    const s = this._s(dev.entities.schedule);
+    if (!s) return null;
+    const meals = mealsOf(s);
+    return { meals, editable: !!meals && !!dev.topic, ...mealPlan(meals ?? [], clockOf(Date.now(), this._hass.config?.time_zone)) };
+  }
+
+  // The days of a meal: "Every day", "Weekdays", "Weekend", else the weekdays' short names in the card's language.
+  _mealDays(days) {
+    if (["everyday", "workdays", "weekend"].includes(days)) return this._t(`days_${days}`);
+    const f = new Intl.DateTimeFormat(this._loc(), { weekday: "short", timeZone: "UTC" });
+    // 2 January 2000 was a Sunday.
+    return MEAL_DAYS[days].map((d) => f.format(Date.UTC(2000, 0, 2 + d))).join(" ");
+  }
+
+  _mealTime(m) {
+    const h12 = { 12: true, 24: false }[this._hass.locale?.time_format];
+    return new Intl.DateTimeFormat(this._loc(), { hour: "2-digit", minute: "2-digit", timeZone: "UTC", ...(h12 === undefined ? {} : { hour12: h12 }) }).format(Date.UTC(2000, 0, 2, m.hour, m.minute));
+  }
+
+  _portions(n) {
+    return this._t(n === 1 ? "one_portion" : "n_portions", { n: fmtNum(n, this._loc()) });
+  }
+
+  // The feeder takes its whole schedule at once.
+  _saveMeals(dev, meals) {
+    return this._call("mqtt", "publish", { topic: `${dev.topic}/set`, payload: JSON.stringify({ schedule: sortMeals(meals) }) });
+  }
+
+  // Meal popup: its time, portions and days; a meal is added (index null), changed or deleted.
+  _openMeal(dev, index, from) {
+    const plan = this._schedule(dev);
+    if (!plan?.editable || (index !== null && !plan.meals[index])) return;
+    const { meals } = plan;
+    const meal = index === null ? { days: "everyday", hour: 12, minute: 0, size: 1 } : { ...meals[index] };
+    const others = meals.filter((_, i) => i !== index);
+    this._openDialog(
+      {
+        meal,
+        fits: () => mealsFit(this._s(dev.entities.schedule), [...others, meal]),
+        text: this._t(index === null ? "meal_add" : "meal_edit"),
+        ok: this._t("save"),
+        run: () => this._saveMeals(dev, [...others, meal]),
+        ...(index === null
+          ? {}
+          : {
+              remove: () =>
+                this._openDialog(
+                  { text: this._t("confirm_meal_delete", { time: this._mealTime(meals[index]) }), ok: this._t("delete"), run: () => this._saveMeals(dev, others) },
+                  from
+                ),
+            }),
+        feed: { spec: { domain: "meal", min: 1, max: MEAL_MAX_PORTIONS }, values: [meal.size] },
+      },
+      from
+    );
+  }
+
+  _openPortionWeight(dev, from) {
+    const s = this._s(dev.entities.portion_weight);
+    const spec = feedSpec(s);
+    if (!spec || num(s) === null) return;
+    const feed = { spec, label: this._t("portion_weight"), values: [num(s)] };
+    this._openDialog(
+      { feed, text: this._t("portion_weight_help"), ok: this._t("save"), run: () => this._call("number", "set_value", { entity_id: s.entity_id, value: feed.values[0] }) },
+      from
+    );
+  }
+
+  _mealBody(c) {
+    const { meal: m } = c;
+    const two = (v) => String(v).padStart(2, "0");
+    return `<label class="stepper"><span class="lbl">${esc(this._t("time"))}</span><input type="time" class="time${this._hass.themes?.darkMode ? " night" : ""}" data-field="time" required value="${two(m.hour)}:${two(m.minute)}"></label>
+      ${this._stepper(this._t("portions_label"), 0, 1, fmtNum(m.size, this._loc()))}
+      <div class="picks" role="radiogroup" aria-label="${esc(this._t("days"))}">${Object.keys(MEAL_DAYS)
+        .map(
+          (d) => `<button type="button" class="act" role="radio" aria-checked="${d === m.days}" aria-pressed="${d === m.days}" data-action="meal_days" data-option="${d}">${esc(this._mealDays(d))}</button>`
+        )
+        .join("")}</div>
+      ${c.fits() ? "" : `<div class="note">${esc(this._t("schedule_full"))}</div>`}`;
   }
 
   _openDialog(dialog, from) {
@@ -794,7 +919,8 @@ export class PetBase extends HTMLElement {
         .join("")}</div>`;
     const loc = this._loc();
     if (spec.domain === "number")
-      return this._stepper(this._t("food"), 0, spec.step, spec.unit === "g" ? fmtUnit(f.values[0], "gram", loc) : `${fmtNum(f.values[0], loc, 1)} ${spec.unit}`);
+      return this._stepper(f.label ?? this._t("food"), 0, spec.step, spec.unit === "g" ? fmtUnit(f.values[0], "gram", loc) : `${fmtNum(f.values[0], loc, 1)} ${spec.unit}`);
+    if (spec.domain === "start") return this._stepper(this._t("portions_label"), 0, 1, fmtNum(f.values[0], loc));
     if (spec.domain === "list") {
       const v = spec.values[f.values[0]];
       return spec.unit === "gram"
@@ -810,12 +936,13 @@ export class PetBase extends HTMLElement {
   _dialogHtml() {
     const c = this._dialog;
     // Nothing to dispense (every hopper at 0); a list always holds an amount.
-    const blocked = c.feed && c.feed.spec.domain !== "list" && c.feed.values?.every((v) => v <= 0);
+    const blocked = c.meal ? !c.fits() : c.feed && c.feed.spec.domain !== "list" && c.feed.values?.every((v) => v <= 0);
     return `<div class="backdrop" data-action="confirm_backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
         <div class="msg" id="confirm-msg">${esc(c.text)}</div>
-        ${c.feed ? this._feedBody(c.feed) : ""}
+        ${c.meal ? this._mealBody(c) : c.feed ? this._feedBody(c.feed) : ""}
         <div class="modal-actions">
+          ${c.remove ? `<button type="button" class="btn delete" data-action="meal_delete">${esc(this._t("delete"))}</button>` : ""}
           <button type="button" class="btn" data-action="confirm_cancel">${esc(this._t("cancel"))}</button>
           <button type="button" class="btn primary" data-action="${blocked ? "" : "confirm_ok"}"${blocked ? ' aria-disabled="true"' : ""}>${esc(c.ok)}</button>
         </div>

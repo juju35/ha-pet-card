@@ -55,6 +55,25 @@ export const feederArt = (o) => {
   return s;
 };
 
+// Aqara's C1: a rounded white tower, its smoked tank under the lid, the round button on the front and the bowl on its
+// tray. It does not measure the food left: the tank is always drawn well filled.
+export const aqaraArt = () => {
+  const ring = '<circle cx="40" cy="52" r="5.2" fill="#f4f6f8" stroke="#c3cad2" stroke-width=".9"/><circle class="led" cx="40" cy="52" r="1.5"/>';
+  return (
+    '<ellipse cx="40" cy="89" rx="31" ry="4" fill="url(#pa-fl)"/>' +
+    '<path d="M18 82V19Q18 6 31 6h18q13 0 13 13v63Z" fill="url(#pa-b)" stroke="#c3cad2" stroke-width="1.1"/>' +
+    '<clipPath id="pa-aq"><path d="M21.5 42V21Q21.5 13.5 29 13.5h22q7.5 0 7.5 7.5v21Z"/></clipPath>' +
+    `<g clip-path="url(#pa-aq)"><rect x="21" y="13" width="38" height="30" fill="#59636e"/><g transform="translate(0 -2)">${kibbles(21, 38, 0.72)}</g><rect x="21" y="13" width="38" height="30" fill="#1d2632" opacity=".34"/></g>` +
+    '<path d="M21.5 42V21Q21.5 13.5 29 13.5h22q7.5 0 7.5 7.5v21Z" fill="none" stroke="#8f9aa6" stroke-width=".8"/>' +
+    '<path d="M25 20v15" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>' +
+    ring +
+    `<path d="M33 60h14l2 5H31Z" fill="#3a434e"/>${drops(40)}` +
+    '<path d="M14 82q0-4 4-4h44q4 0 4 4v2q0 3-4 3H18q-4 0-4-3Z" fill="#eef1f4" stroke="#c3cad2" stroke-width=".9"/>' +
+    '<ellipse cx="40" cy="79.5" rx="21" ry="5.6" fill="url(#pa-st)" stroke="#8f9aa6" stroke-width=".6"/><ellipse cx="40" cy="78.6" rx="16.5" ry="3.6" fill="#6b7682"/>' +
+    [35, 38.5, 42, 45].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 78 : 78.8}" r="1.3" fill="${KIBBLE[(i + 1) % 2]}"/>`).join("")
+  );
+};
+
 // Drawn smaller than the others (y 27 to 92): scaled up to the same height.
 export const fountainArt = () =>
   '<g transform="translate(-8 -24) scale(1.2)">' +
@@ -160,7 +179,7 @@ export const robotArt = (o) => {
   );
 };
 
-export const ARTS = { feeder: feederArt, fountain: fountainArt, litter: litterArt, robot: robotArt, habitat: habitatArt };
+export const ARTS = { feeder: feederArt, aqara: aqaraArt, fountain: fountainArt, litter: litterArt, robot: robotArt, habitat: habitatArt };
 
 // The picture of a device: `cls` are its animation classes (feeding, on, dry, cleaning, cat, full) and the LED's
 // colour (ok, warn, crit, idle, busy); `uid` keeps its ids apart from the other devices' in the same card.
@@ -203,6 +222,7 @@ export const petCornerSvg = (n, bowl, cat = true) =>
 // Each picture's drawn area in its 80 × 94 box (its floor at the bottom) and its largest size in the scene.
 export const BANNER_ART = {
   feeder: { vb: [14, 4, 52, 83], box: [62, 76] },
+  aqara: { vb: [13, 4, 54, 84], box: [62, 76] },
   dual: { vb: [7, 4, 66, 83], box: [70, 76] },
   fountain: { vb: [7, 7, 66, 70], box: [56, 58] },
   litter: { vb: [4, 11, 72, 74], box: [96, 72] },

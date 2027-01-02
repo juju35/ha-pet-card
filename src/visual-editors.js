@@ -226,6 +226,7 @@ export class PetCardEditor extends PetEditorBase {
       ["show_title", true],
       ["show_subtitle", true],
       ["show_stats", true],
+      ["show_schedule", true],
       ["show_controls", true],
       ["show_camera", true],
       ["show_illustration", true],

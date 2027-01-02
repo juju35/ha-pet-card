@@ -106,6 +106,12 @@ export const DIALOG_STYLE = `
   .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .stepper .lbl { font-size: 13px; color: var(--secondary-text-color); }
   .stepper .val { min-width: 64px; text-align: center; font-size: 18px; font-weight: 500; }
+  .time { font: inherit; font-size: 18px; font-weight: 500; color: inherit; background: transparent; padding: 3px 10px; border-radius: 18px;
+          border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color-scheme: light; }
+  .time.night { color-scheme: dark; }
+  .time:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .modal .note { font-size: 12px; line-height: 1.4; color: var(--pc-warn); }
+  .modal-actions .btn.delete { margin-right: auto; color: var(--pc-crit); border-color: color-mix(in srgb, var(--pc-crit) 45%, transparent); }
   .stepper .ctl { display: flex; align-items: center; gap: 8px; }
 `;
 

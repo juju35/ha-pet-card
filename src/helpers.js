@@ -273,6 +273,33 @@ export const PLATFORMS = {
       },
     },
   },
+  // Aqara's Smart Pet Feeder C1 (PETC1-M01, ZNCWWSQ01LM) through Zigbee2MQTT. MQTT entities carry no translation key:
+  // the device is recognised by its maker and model, its entities by the end of their ids (`suffix`). It does not
+  // measure the food left; its meals are in one sensor, written back over MQTT (see schedule.js).
+  mqtt: {
+    name: "Aqara",
+    suffix: true,
+    match: (dev) => /aqara|lumi/i.test(dev?.manufacturer ?? "") && /feeder|ZNCWWSQ01LM|PETC1/i.test(`${dev?.model ?? ""} ${dev?.model_id ?? ""}`),
+    kinds: {
+      feeder: {
+        detect: ["select:feed", "sensor:portions_per_day", "sensor:schedule"],
+        roles: {
+          problem: "binary_sensor:error",
+          start: "select:feed",
+          serving: "number:serving_size",
+          portion_weight: "number:portion_weight",
+          dispensed: "sensor:weight_per_day",
+          portions: "sensor:portions_per_day",
+          last_size: "sensor:feeding_size",
+          last_source: "sensor:feeding_source",
+          schedule: "sensor:schedule",
+          feeder_mode: "select:mode",
+          led_night: "switch:led_indicator",
+          child_lock: ["switch:child_lock", "lock:child_lock"],
+        },
+      },
+    },
+  },
   // Whisker's Litter-Robot integration (Home Assistant core): Litter-Robot 3 Connect, 4 and 5. Its Feeder-Robot
   // and pets are left out.
   litterrobot: {
@@ -298,6 +325,14 @@ export const KIND_ICONS = { feeder: ICONS.bowl, fountain: ICONS.fountain, litter
 // The icon of a device: its kind's, or its pet's for a cage (a bird, a rabbit).
 export const deviceIcon = (dev) => (dev.habitat && SMALL_PETS[dev.habitat.animal]?.icon) || KIND_ICONS[dev.kind];
 
+// The keys ("<domain>:<name>") of a platform without translation keys that an entity id ends with.
+const suffixKeys = (platform, id) => {
+  const [domain, object] = id.split(".");
+  return Object.values(platform.kinds)
+    .flatMap((k) => Object.values(k.roles).flat())
+    .filter((key) => key.startsWith(`${domain}:`) && `_${object}`.endsWith(`_${key.slice(domain.length + 1)}`));
+};
+
 // Supported devices, from the registries: { id, kind, platform, name, model, entities: { role: entity_id } }.
 export const _cache = new WeakMap();
 export const resolve = (hass) => {
@@ -307,10 +342,12 @@ export const resolve = (hass) => {
   if (hit && hit.devices === hass.devices) return hit.list;
   const byDev = new Map();
   for (const e of Object.values(ents)) {
-    if (!PLATFORMS[e.platform] || !e.device_id || !e.translation_key) continue;
+    const platform = PLATFORMS[e.platform];
+    if (!platform || !e.device_id) continue;
+    if (platform.suffix ? !platform.match(hass.devices?.[e.device_id]) : !e.translation_key) continue;
     let d = byDev.get(e.device_id);
     if (!d) byDev.set(e.device_id, (d = { platform: e.platform, keys: {} }));
-    d.keys[`${e.entity_id.split(".")[0]}:${e.translation_key}`] ??= e.entity_id;
+    for (const key of platform.suffix ? suffixKeys(platform, e.entity_id) : [`${e.entity_id.split(".")[0]}:${e.translation_key}`]) d.keys[key] ??= e.entity_id;
   }
   const list = [];
   for (const [id, d] of byDev) {
@@ -323,7 +360,7 @@ export const resolve = (hass) => {
       if (found) entities[role] = d.keys[found];
     }
     const dev = hass.devices?.[id] || {};
-    list.push({ id, kind, platform: d.platform, name: dev.name_by_user || dev.name || id, model: dev.model || "", entities });
+    list.push({ id, kind, platform: d.platform, name: dev.name_by_user || dev.name || id, model: dev.model || "", entities, ...(d.platform === "mqtt" ? { topic: `zigbee2mqtt/${dev.name || id}` } : {}) });
   }
   list.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name));
   _cache.set(ents, { devices: hass.devices, list });
@@ -439,7 +476,7 @@ export const findDevices = (hass, config) => {
     .map((w, i) => {
       if (typeof w !== "object") return find(w);
       const entities = entitiesOf(w.entities);
-      const extra = { feedButtons: feedButtonsOf(w.feed_buttons), capacity: Number(w.capacity) > 0 ? Number(w.capacity) : null };
+      const extra = { feedButtons: feedButtonsOf(w.feed_buttons), capacity: Number(w.capacity) > 0 ? Number(w.capacity) : null, ...(typeof w.topic === "string" && w.topic ? { topic: w.topic.replace(/\/(set)?$/, "") } : {}) };
       if (w.device !== undefined) {
         const base = find(w.device);
         return base && { ...base, ...extra, name: typeof w.name === "string" && w.name ? w.name : base.name, entities: { ...base.entities, ...entities } };
